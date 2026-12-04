@@ -28,7 +28,7 @@ const NIVEIS = [
 ];
 
 export function Jogos({ premium, irConta }: { premium: boolean; irConta: () => void }) {
-  const [cartao, setCartao] = useState<Estado[]>(() => Array(N).fill(0));
+  const [cartao, setCartao] = useState<Estado[]>(() => Array(N).fill(0)); // começa vazio: o usuário escolhe fixas, variáveis e excluídas
   const [modo, setModo] = useState<Estado>(2);
   const [tol, setTol] = useState(1);
   const [matriz, setMatriz] = useState<Matriz>('quina');
@@ -153,6 +153,8 @@ export function Jogos({ premium, irConta }: { premium: boolean; irConta: () => v
     setCoroa([]); setAvisoPainel('');
     setInfoPainel(ajustes.length ? `O painel foi ajustado para ${ajustes.join(' e ')}, para manter as que você já marcou.` : '');
     setCartao(Array.from({ length: N }, (_, i) => (fx.includes(i + 1) ? 1 : vr.includes(i + 1) ? 2 : 0)));
+    // no celular o volante fica acima do painel: rola até ele para a pessoa ver o jogo completo
+    setTimeout(() => document.querySelector('.balls')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   };
   const pedido = (extra: { quantidade?: number } = {}) => ({ fixas, fora, tolerancia: tol, matriz, desligados: [], usarFiltros, ...extra });
   const gerarCom = async (filtros: boolean) => {
@@ -213,6 +215,14 @@ export function Jogos({ premium, irConta }: { premium: boolean; irConta: () => v
       <p className="sub">Escolha as dezenas e o fechamento. O app fecha a matriz 100% e só depois, se você quiser, corta com os filtros exclusivos.</p>
       <div className="card">
         <h2 className="passo">1. Dezenas</h2>
+        {fixas.length + variaveis.length < K && (
+          <ol className="como-marcar" aria-label="Como marcar">
+            <li>Toque em <b>Fixa</b> e marque as dezenas que vão em <b>todos</b> os jogos (no máximo {K - 1}).</li>
+            <li>Toque em <b>Variável</b> e marque as outras dezenas que quer jogar.</li>
+            <li>As que ficarem sem marcar estão <b>excluídas</b>. Escolha pelo menos {K} no total (de 01 a {N}).</li>
+            <li className="dica">Prefere ajuda? Use o <b>Painel numérico</b> e toque em <b>Sortear as dezenas</b>, ou os <b>Atalhos</b>.</li>
+          </ol>
+        )}
         <div className="row" style={{ marginBottom: 12 }}>
           <div className="seg" role="group" aria-label="O toque marca">
             <button aria-pressed={modo === 1} onClick={() => setModo(1)}>Fixa</button>
