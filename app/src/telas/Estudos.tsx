@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type Consulta, type Painel } from '../api';
 import { Mini, p2, N, K } from '../comum';
+import { lerJogoAtual, salvarJogoAtual, type EstadoDz } from '../jogoAtual';
 
 const NOMES: Record<number, string> = { 1: 'Dezena', 2: 'Dupla (duque)', 3: 'Trio (terno)', 4: 'Quadra', 5: 'Quina' };
 /** Chance de um grupo de k dezenas sair junto num sorteio (1 dezena: 6,25%). */
@@ -13,7 +14,7 @@ const pct1 = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: v
 const JANELAS = [10, 20, 30, 50, 100, 200, 'todos'] as const;
 const GRATIS = 10;
 
-export function Estudos({ premium, irConta }: { premium: boolean; irConta: () => void }) {
+export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irConta: () => void; irJogos: () => void }) {
   const [p, setP] = useState<Painel | null>(null);
   const [janela, setJanelaBase] = useState<number | 'todos'>(GRATIS);
   const [avisoPremium, setAvisoPremium] = useState(false);
@@ -21,16 +22,31 @@ export function Estudos({ premium, irConta }: { premium: boolean; irConta: () =>
   const setJanela = (j: number | 'todos') => { if (!premium && j !== GRATIS) { setAvisoPremium(true); return; } setAvisoPremium(false); setJanelaBase(j); };
   useEffect(() => { if (premium) setJanelaBase((j) => (j === GRATIS ? 50 : j)); }, [premium]);
   const [erro, setErro] = useState('');
-  const [sel, setSel] = useState<number[]>([]);
+  // as dezenas tocadas aqui são as mesmas do "Faça seu jogo": entram lá como variáveis, e o limite é o tamanho do jogo escolhido lá
+  const [jogo] = useState(lerJogoAtual);
+  const [cartao, setCartao] = useState<EstadoDz[]>(() => (jogo?.cartao?.length === N ? jogo.cartao : Array(N).fill(0)));
+  const sel = cartao.flatMap((e, i) => (e ? [i + 1] : []));
+  const limite = jogo?.meta?.total ?? Math.max(K, sel.length);
+  const [avisoLimite, setAvisoLimite] = useState('');
+  const mudarCartao = (c: EstadoDz[]) => { setCartao(c); salvarJogoAtual({ cartao: c }); };
+  const setSel = (ds: number[]) => mudarCartao(cartao.map((e, i) => (ds.includes(i + 1) ? (e || 2) : 0)));
+  const selChave = sel.join();
   const [comp, setComp] = useState<Consulta | null>(null);
   useEffect(() => { api.estudos(janela).then(setP).catch((e) => setErro(e.message)); }, [janela]);
   useEffect(() => {
-    if (!sel.length) { setComp(null); return; }
+    if (!sel.length || sel.length > K) { setComp(null); return; }
     let vivo = true;
     api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => setErro(e.message));
     return () => { vivo = false; };
-  }, [sel]);
-  const alternar = (d: number) => setSel((s) => (s.includes(d) ? s.filter((x) => x !== d) : s.length >= K ? s : [...s, d].sort((a, b) => a - b)));
+  }, [selChave]);
+  const alternar = (d: number) => {
+    if (sel.includes(d)) { setAvisoLimite(''); setSel(sel.filter((x) => x !== d)); return; }
+    if (sel.length >= limite) {
+      setAvisoLimite(jogo?.meta ? `Você escolheu jogar com ${limite} dezenas no Faça seu jogo. Desmarque uma para marcar outra, ou aumente "Dezenas no jogo" lá.` : `Já são ${limite} dezenas. Para escolher mais, aumente "Dezenas no jogo" no Faça seu jogo.`);
+      return;
+    }
+    setAvisoLimite(''); setSel([...sel, d]);
+  };
   if (erro) return <p className="erro">{erro}</p>;
   if (!p) return <p className="sub">Carregando…</p>;
   return (
@@ -55,14 +71,20 @@ export function Estudos({ premium, irConta }: { premium: boolean; irConta: () =>
       {avisoPremium && <p className="aviso premium-aviso">🔒 Ver os últimos 20, 30, 50, 100, 200 ou todos os concursos é do Premium. <button className="btn peq" onClick={irConta}>Ver o Premium</button></p>}
       <div className="comparar card">
         {!sel.length ? (
-          <p className="aviso" style={{ margin: 0 }}><b>Saíram juntas?</b> Toque em duas ou mais dezenas do quadro (por exemplo 10 e 53) e veja quantas vezes elas saíram no mesmo sorteio nos últimos 10, 20, 50 concursos e em toda a história.
+          <p className="aviso" style={{ margin: 0 }}><b>Saíram juntas?</b> Toque em duas ou mais dezenas do quadro (por exemplo 10 e 53) e veja quantas vezes elas saíram no mesmo sorteio nos últimos 10, 20, 50 concursos e em toda a história. As dezenas que você tocar também ficam marcadas no Faça seu jogo.
             Cores: {LEGENDA}.</p>
         ) : (
           <>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="row" style={{ gap: 6 }}><b>{NOMES[sel.length] ?? `${sel.length} dezenas`}</b><Mini nums={sel} on={sel} /></span>
-              <button className="btn alt peq" onClick={() => setSel([])}>Limpar</button>
+              <button className="btn alt peq" onClick={() => { setAvisoLimite(''); setSel([]); }}>Limpar</button>
             </div>
+            <div className="row leva-jogo">
+              <small className="aviso">{sel.length} de {limite} dezenas do seu jogo. Elas já ficam marcadas no Faça seu jogo.</small>
+              <button className="btn peq" onClick={irJogos}>Montar o jogo com estas dezenas</button>
+            </div>
+            {avisoLimite && <p className="aviso premium-aviso" role="status">{avisoLimite}</p>}
+            {sel.length > K && <small className="aviso">Com mais de {K} dezenas não dá para saírem todas juntas (a Quina sorteia {K}). Para ver quantas vezes saíram juntas, marque até {K}.</small>}
             {comp && comp.dezenas.join() === sel.join() && (
               <>
                 <div className="comparar-janelas">

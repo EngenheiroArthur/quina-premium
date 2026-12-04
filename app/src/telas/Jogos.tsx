@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { lerJogoAtual, salvarJogoAtual } from '../jogoAtual';
 import { api, temLogin, type RespostaJogos, type Matriz } from '../api';
 import { Aviso, Mini, p2, TODAS, N, K, faixaPremio } from '../comum';
 import { sortear } from '../volante';
@@ -28,12 +29,14 @@ const NIVEIS = [
 ];
 
 export function Jogos({ premium, irConta }: { premium: boolean; irConta: () => void }) {
-  const [cartao, setCartao] = useState<Estado[]>(() => Array(N).fill(0)); // começa vazio: o usuário escolhe fixas, variáveis e excluídas
+  // começa vazio na primeira entrada; depois guarda a montagem (inclusive o que foi marcado na Estatística) enquanto o app está aberto
+  const [salvo] = useState(lerJogoAtual);
+  const [cartao, setCartao] = useState<Estado[]>(() => (salvo?.cartao?.length === N ? salvo.cartao : Array(N).fill(0)));
   const [modo, setModo] = useState<Estado>(2);
-  const [tol, setTol] = useState(1);
-  const [matriz, setMatriz] = useState<Matriz>('quina');
-  const [usarFiltros, setUsarFiltros] = useState(true);
-  const [coroa, setCoroa] = useState<number[]>([]);
+  const [tol, setTol] = useState(salvo?.tol ?? 1);
+  const [matriz, setMatriz] = useState<Matriz>(salvo?.matriz ?? 'quina');
+  const [usarFiltros, setUsarFiltros] = useState(salvo?.usarFiltros ?? true);
+  const [coroa, setCoroa] = useState<number[]>(salvo?.coroa ?? []);
   const [vista, setVista] = useState<'montar' | 'analise'>('montar');
   const [res, setRes] = useState<RespostaJogos | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -52,7 +55,8 @@ export function Jogos({ premium, irConta }: { premium: boolean; irConta: () => v
   const problema = fixas.length > K - 1 ? `No máximo ${K - 1} fixas.`
     : fixas.length + variaveis.length < K ? `${K - fixas.length - variaveis.length === 1 ? 'Falta 1 dezena' : `Faltam ${K - fixas.length - variaveis.length} dezenas`}: escolha pelo menos 5 no total.` : '';
   // painel numérico: quantas dezenas jogar e quantas fixas; com ele ligado, as bolinhas travam no limite
-  const [meta, setMeta] = useState<{ total: number; fixas: number } | null>(null);
+  const [meta, setMeta] = useState<{ total: number; fixas: number } | null>(salvo?.meta ?? null);
+  useEffect(() => { salvarJogoAtual({ cartao, meta, matriz, tol, usarFiltros, coroa }); }, [cartao, meta, matriz, tol, usarFiltros, coroa]);
   const [manter, setManter] = useState(true);
   const [avisoPainel, setAvisoPainel] = useState('');
   const [infoPainel, setInfoPainel] = useState('');

@@ -80,7 +80,7 @@ export function App() {
         {aba === 'painel' && <Painel irJogos={() => setAba('jogos')} />}
         {aba === 'pergunte' && <Pergunte />}
         {aba === 'resultado' && <Resultado premium={premium} />}
-        {aba === 'estudos' && <Estudos premium={premium} irConta={() => setAba('conta')} />}
+        {aba === 'estudos' && <Estudos premium={premium} irConta={() => setAba('conta')} irJogos={() => irPara('jogos')} />}
         {aba === 'filtros' && <Filtros premium={premium} irConta={() => setAba('conta')} />}
         {aba === 'jogos' && <Jogos premium={premium} irConta={() => setAba('conta')} />}
         {aba === 'conta' && <Conta premium={premium} />}
