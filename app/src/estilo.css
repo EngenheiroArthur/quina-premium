@@ -28,7 +28,7 @@ h1{font-size:24px;margin:4px 0 4px}.sub{color:var(--mut);margin:0 0 16px;font-si
 .dz{background:var(--card);border-radius:12px;padding:10px;border:1px solid var(--line)}
 .dz strong{font-size:22px}.dz small{display:block;color:var(--mut);font-size:12.5px}
 .tag{display:inline-block;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800;margin-left:4px}
-.tag.c{background:var(--p);color:#ffffff}.tag.a{background:#2f6fd6;color:#ffffff}.tag.r{background:#c25b00;color:#ffffff}
+.tag.c{background:var(--p);color:#ffffff}.tag.a{background:#0d8a80;color:#ffffff}.tag.r{background:#c25b00;color:#ffffff}
 .flt{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .flt .nm{font-weight:700;min-width:7em}.meter{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--g))}
 .lock{color:var(--mut);font-size:13px}
@@ -295,3 +295,4 @@ html{background:var(--bg)}
 .como-marcar{margin:0 0 12px;padding:10px 12px 10px 32px;border:1px solid var(--g);border-radius:12px;background:var(--card);font-size:14.5px;line-height:1.45}
 .como-marcar li{margin:2px 0}.como-marcar li.dica{list-style:none;margin-left:-20px;margin-top:6px;color:var(--mut,inherit);font-size:13.5px}
 .versao-nova{background:var(--g);color:#0a1745;text-align:center;padding:8px 12px;font-weight:600;font-size:14.5px}.versao-nova .link{color:#0a1745;font-weight:800;text-decoration:underline;background:none;border:0;cursor:pointer;font-size:inherit}
+.volante-legenda.selos span{border-color:var(--line);background:var(--card);display:inline-flex;align-items:center;gap:6px}.volante-legenda.selos .tag{font-style:normal;margin:0;font-size:11px}
