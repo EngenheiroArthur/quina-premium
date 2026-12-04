@@ -285,8 +285,24 @@ details.termo summary{cursor:pointer;font-weight:700;min-height:32px}
 .balls.b60 .ball{font-size:14px;min-height:0;border-width:2px}
 @media (max-width:420px){.balls.b60{gap:3px}.balls.b60 .ball{font-size:12.5px;border-width:1.5px}}
 @media(min-width:760px){.dezenas-area{grid-template-columns:minmax(0,520px) minmax(240px,320px)}}
-.volante-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
-@media (min-width:700px){.volante-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.volante-grid .dz{padding:14px 1px 6px}.volante-grid .dz strong{font-size:18px}.volante-grid .dz .pct{font-size:13px}.volante-grid .dz small{font-size:10px}}
+/* volante da Quina: sempre 10 por linha (01-10 na primeira linha, 8 linhas), igual ao bilhete */
+.volante-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.volante-grid .dz{padding:14px 1px 6px}.volante-grid .dz strong{font-size:18px}.volante-grid .dz .pct{font-size:13px}.volante-grid .dz small{font-size:10px}
+.volante-grid .dz .curto,.volante-legenda .so-celular{display:none}
+.volante-grid .dz .tag.a{left:3px}.volante-grid .dz .tag.c~.tag.a{left:17px}
+@media (max-width:699px){
+  .volante-grid{gap:3px;padding:5px}
+  .volante-grid .dz{padding:11px 0 4px;border-radius:8px;gap:0}
+  .volante-grid .dz strong{font-size:15px}
+  .volante-grid .dz .pct{font-size:10px;letter-spacing:-.2px}
+  .volante-grid .dz small{font-size:9px;letter-spacing:-.2px;white-space:nowrap}
+  .volante-grid .dz .vezes,.volante-grid .dz .longo{display:none}
+  .volante-grid .dz .curto{display:block}
+  .volante-grid .dz .tag{top:1px;font-size:7px;padding:0 2px;line-height:10px}
+  .volante-grid .dz .tag.c,.volante-grid .dz .tag.a{left:1px}.volante-grid .dz .tag.c~.tag.a{left:10px}.volante-grid .dz .tag.r{right:1px}
+  .volante-legenda .so-celular{display:inline-flex}
+}
+@media (max-width:360px){.volante-grid{gap:2px;padding:4px}.volante-grid .dz strong{font-size:13.5px}.volante-grid .dz .pct{font-size:9px}.volante-grid .dz small{font-size:8px}}
 .eq-barras{grid-template-columns:repeat(20,1fr);grid-auto-rows:90px;height:auto;row-gap:10px}
 .premio-prox small{display:block}
 .top b{white-space:nowrap}.top span{text-align:right;line-height:1.2}@media (max-width:420px){.top span{font-size:11.5px;max-width:7.5em}}

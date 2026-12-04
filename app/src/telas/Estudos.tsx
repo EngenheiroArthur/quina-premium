@@ -94,8 +94,9 @@ export function Estudos({ premium, irConta }: { premium: boolean; irConta: () =>
             {d.faltaNoCicloAusentes && !p.cicloAusentes.fechouAgora && <span className="tag a">A</span>}
             {d.saiuNoUltimo && <span className="tag r">R</span>}
             <b className="pct">{pct1((100 * d.recentes) / p.janela)}%</b>
-            <small>{d.recentes} de {p.janela}</small>
-            <small>{d.atraso ? `atraso ${d.atraso}` : d.seguidas > 1 ? `saindo há ${d.seguidas}` : 'saiu no último'}</small>
+            <small className="vezes">{d.recentes} de {p.janela}</small>
+            <small className="longo">{d.atraso ? `atraso ${d.atraso}` : d.seguidas > 1 ? `saindo há ${d.seguidas}` : 'saiu no último'}</small>
+            <small className="curto">{d.atraso ? `atr ${d.atraso}` : d.seguidas > 1 ? `${d.seguidas}x seg` : 'saiu'}</small>
           </button>
         ))}
         </div>
@@ -104,6 +105,7 @@ export function Estudos({ premium, irConta }: { premium: boolean; irConta: () =>
           <span><i className="tag c">C</i> falta sair no ciclo</span>
           <span><i className="tag a">A</i> falta no ciclo das ausentes</span>
           <span><i className="tag r">R</i> saiu no último concurso</span>
+          <span className="so-celular"><b>atr</b> = atraso (concursos sem sair)</span>
         </div>
       </div>
         {p.juntas && (
