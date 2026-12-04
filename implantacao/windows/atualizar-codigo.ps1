@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $R = 'C:\QuinaPremium'
 $git = 'C:\Program Files\Git\cmd\git.exe'
 $cfg = Get-Content "$R\config.json" -Raw | ConvertFrom-Json
+if ([int]$cfg.porta -in 8787, 8788) { throw 'A porta da Quina não pode ser 8787 (Lotofácil) nem 8788 (Mega). Ajuste config.json (padrão 8789).' }
 $ramo = if ($cfg.ramo) { $cfg.ramo } else { 'main' }
 $env:GIT_TERMINAL_PROMPT = '0'
 Set-Location "$R\codigo"

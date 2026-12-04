@@ -3,6 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cfg = Get-Content "$raiz\config.json" -Raw | ConvertFrom-Json
+if ([int]$cfg.porta -in 8787, 8788) { throw 'A porta da Quina não pode ser 8787 (Lotofácil) nem 8788 (Mega). Ajuste config.json (padrão 8789).' }
 $env:SEGREDO_TOKEN = $cfg.segredoToken
 $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
 $env:DADOS = "$raiz\dados"

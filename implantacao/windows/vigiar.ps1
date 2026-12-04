@@ -2,6 +2,7 @@
 # Agendado a cada 10 minutos pelo instalar.ps1.
 $R = 'C:\QuinaPremium'
 $cfg = Get-Content "$R\config.json" -Raw | ConvertFrom-Json
+if ([int]$cfg.porta -in 8787, 8788) { throw 'A porta da Quina não pode ser 8787 (Lotofácil) nem 8788 (Mega). Ajuste config.json (padrão 8789).' }
 try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 "http://127.0.0.1:$($cfg.porta)/v1/saude" | Out-Null; exit 0 } catch { }
 # o servidor leva alguns segundos para subir: não liga outro se já existe um node da Quina começando
 if (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' -and $_.CreationDate -gt (Get-Date).AddMinutes(-2) }) { exit 0 }
