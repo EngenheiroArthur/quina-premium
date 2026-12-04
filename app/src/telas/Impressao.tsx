@@ -11,7 +11,7 @@ function Folhas({ L, volantes, contorno }: { L: LayoutVolante; volantes: number[
     <div className="imprimir-area">
       <style>{`@page{size:${L.largura}mm ${L.altura}mm;margin:0}`}</style>
       {volantes.map((v, i) => (
-        <div key={i} className="folha" style={{ width: `${L.largura}mm`, height: `${L.altura}mm`, outline: contorno ? '0.2mm solid #000' : 'none' }}>
+        <div key={i} className="folha" style={{ width: `${L.largura}mm`, height: `${L.altura}mm`, outline: contorno ? '0.2mm solid #000000' : 'none' }}>
           {paraImpressora(L, marcasDoVolante(L, v)).map((m, k) => <i key={k} style={{ left: `${m.x}mm`, top: `${m.y}mm`, width: `${m.l}mm`, height: `${m.a}mm` }} />)}
         </div>
       ))}
@@ -24,13 +24,13 @@ function Folhas({ L, volantes, contorno }: { L: LayoutVolante; volantes: number[
 function Previa({ L, jogos }: { L: LayoutVolante; jogos: number[][] }) {
   return (
     <svg viewBox={`0 0 ${L.largura} ${L.altura}`} className="previa" role="img" aria-label="Prévia do volante com as marcas">
-      <rect x="0" y="0" width={L.largura} height={L.altura} rx="2" fill="#fff" stroke="#999" strokeWidth="0.4" />
+      <rect x="0" y="0" width={L.largura} height={L.altura} rx="2" fill="#ffffff" stroke="#999999" strokeWidth="0.4" />
       {jogos.map((_, j) => TODAS.map((d) => {
         const m = marcasDoVolante(L, [[d]])[0];
         const dx = j * L.jogoX, dy = j * L.jogoY;
-        return <rect key={`${j}-${d}`} x={m.x + dx} y={m.y + dy} width={m.l} height={m.a} fill="none" stroke="#b6dcc6" strokeWidth="0.3" />;
+        return <rect key={`${j}-${d}`} x={m.x + dx} y={m.y + dy} width={m.l} height={m.a} fill="none" stroke="#b6c3dc" strokeWidth="0.3" />;
       }))}
-      {marcasDoVolante(L, jogos).map((m, k) => <rect key={k} x={m.x} y={m.y} width={m.l} height={m.a} fill="#0a2a17" />)}
+      {marcasDoVolante(L, jogos).map((m, k) => <rect key={k} x={m.x} y={m.y} width={m.l} height={m.a} fill="#0a152a" />)}
     </svg>
   );
 }
