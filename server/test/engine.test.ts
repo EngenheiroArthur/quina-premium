@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { csnOf, stats, toMask, toNums, TOTAL, Cnk, inter } from '../src/engine/bits.ts';
+import { run, falhas, contarAcertos, indexar, SEM_FILTROS } from '../src/engine/generate.ts';
+import { parseClg, autoUpdate, compile, toClg, dezenasDinamicas, maxPorTamanho } from '../src/filters/clg.ts';
+import { backtest } from '../src/studies/backtest.ts';
+
+const url = (p: string) => new URL(p, import.meta.url);
+const R: number[][] = JSON.parse(readFileSync(url('../data/resultados.json'), 'utf8')).map((r: any) => r.dezenas);
+const base = JSON.parse(readFileSync(url('../data/acertos-base.json'), 'utf8'));
+// quina 2026.clg do Antonio (pasta RESULTADOS\2026\Novembro\Quina), montado para o concurso 7173
+const clgNov = readFileSync(url('./quina-2026-11.clg'), 'latin1');
+const clgDados = readFileSync(url('../data/filtros.clg'), 'latin1');
+const lerJogos = (arq: string) => readFileSync(url(arq), 'latin1').split(/\r?\n/).filter((l) => /^\d/.test(l)).map((l) => l.trim().split(/\s+/).map(Number));
+
+test('CSN vai de 1 a C(80,5)', () => {
+  assert.equal(TOTAL, Cnk(80, 5));
+  assert.equal(TOTAL, 24040016);
+  assert.equal(csnOf([1, 2, 3, 4, 5]), 1);
+  assert.equal(csnOf([1, 2, 3, 4, 6]), 2);
+  assert.equal(csnOf([76, 77, 78, 79, 80]), TOTAL);
+});
+
+test('máscaras de 3 palavras (1-30, 31-60, 61-80) e estatísticas', () => {
+  const m = toMask([1, 30, 31, 60, 80]);
+  assert.deepEqual(toNums(m.lo, m.mi, m.hi), [1, 30, 31, 60, 80]);
+  assert.equal(inter(m, toMask([30, 31, 61, 79, 80])), 3);
+  assert.deepEqual(stats([1, 2, 3, 61, 80]), { s: 147, best: 3, pairs: 2, amp: 79 });
+});
+
+test('ACERTOS por bits confere com a conta direta', () => {
+  const H = R.slice(0, 2000), idx = indexar(H), jogo = [4, 29, 33, 61, 80];
+  const direto = new Array(6).fill(0);
+  for (const s of H) direto[s.filter((d) => jogo.includes(d)).length]++;
+  assert.deepEqual([...contarAcertos(jogo, idx)], direto);
+});
+
+test('gerador sem filtros percorre todas as combinações', () => {
+  const r = run(SEM_FILTROS, 0, [7], [1, 2, 3, 4, 5, 6, 8, 9, 10, 71]);
+  assert.equal(r.total, Cnk(10, 4));
+  assert.ok(r.jogos.every((j) => j.includes(7) && j.length === 5));
+});
+
+test('grupos automáticos reproduzem o quina 2026.clg de novembro (concurso 7173)', () => {
+  const orig = parseClg(clgNov), f = parseClg(clgNov);
+  const H = R.slice(0, 7172);
+  autoUpdate(f, H, base);
+  const nome = (n: string) => [f.find((x) => x.name === n)!, orig.find((x) => x.name === n)!];
+  for (const n of ['ULTIMO CONCURSO', 'L01', 'L02', 'L03', 'L04', 'CICLO']) {
+    const [a, b] = nome(n);
+    assert.deepEqual(a.nums, b.nums, n);
+  }
+  // MEDIA ZERO desse arquivo foi preenchida à mão com o histórico até o 7168
+  assert.deepEqual(dezenasDinamicas('MEDIA0', R.slice(0, 7168)), nome('MEDIA ZERO')[1].nums);
+});
+
+for (const arq of ['./quina-2026-11-1200-jogos.txt', './quina-2026-11-1682-jogos.txt']) {
+  test(`os jogos do COLOGA (${arq.slice(16, -4)}) passam em todos os filtros do motor`, () => {
+    const jogos = lerJogos(arq);
+    assert.ok(jogos.length >= 1200);
+    const C = compile(parseClg(clgNov), R.slice(0, 7172));
+    for (const j of jogos) { const m = toMask(j); assert.equal(falhas(C, j, m.lo, m.mi, m.hi, 0), 0, j.join(' ')); }
+  });
+}
+
+test('.clg é regravado igual', () => {
+  assert.equal(toClg(parseClg(clgDados)), clgDados.replace(/\r?\n?$/, '\r\n'));
+});
+
+test('backtest roda e concorda com o gerador', () => {
+  const b = backtest(clgDados, R, base, R.length - 49);
+  assert.equal(b.concursos, 50);
+  assert.equal(b.porFalhas.reduce((a, c) => a + c, 0), 50);
+});
+
+test('L00 a L04 dividem as 80 dezenas pelas vezes nos últimos 10', () => {
+  for (const n of [7168, 7172, R.length]) {
+    const H = R.slice(0, n), linhas = (['L0', 'L1', 'L2', 'L3', 'L4'] as const).map((d) => dezenasDinamicas(d, H));
+    assert.equal(linhas.flat().length, 80);
+    assert.equal(new Set(linhas.flat()).size, 80);
+  }
+});
+
+test('faixa automática das linhas pelo tamanho (97,5%)', () => {
+  for (const n of [1, 5, 10, 20, 40, 60]) { const m = maxPorTamanho(n, 0.975); assert.ok(m >= 1 && m <= 5, `${n}: ${m}`); }
+  const f = parseClg(clgDados); autoUpdate(f, R, base, { linhasAuto: 0.975 });
+  const l = (nome: string) => f.find((x) => x.name === nome)!;
+  for (const nome of ['L01', 'L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, 0.975));
+});
+
+import { matrizCobertura, matrizRapida, confereCobertura, fechar } from '../src/engine/fechamento.ts';
+import { montarBolao } from '../src/engine/bolao.ts';
+
+test('fechamentos quadra e terno garantem o prometido', () => {
+  for (const [v, t] of [[10, 4], [13, 4], [12, 3], [16, 3]] as const) {
+    assert.ok(confereCobertura(matrizCobertura(v, 5, t), v, 5, t), `guloso ${v}/${t}`);
+    assert.ok(confereCobertura(matrizRapida(v, 5, t), v, 5, t), `rápido ${v}/${t}`);
+  }
+});
+
+test('fechamento com fixas: toda quina possível dentro das dezenas leva à garantia', () => {
+  const fixas = [7, 33], vars = [1, 4, 9, 12, 18, 21, 25, 40, 44, 61, 78];
+  const jogos = fechar('quadra', fixas, vars);
+  assert.ok(jogos.every((j) => fixas.every((f) => j.includes(f)) && j.length === 5));
+  const todas = run(SEM_FILTROS, 0, fixas, vars).jogos;
+  for (const s of todas) assert.ok(jogos.some((j) => j.filter((d) => s.includes(d)).length >= 4), s.join(' '));
+});
+
+test('bolão: fechamento e depois filtros', () => {
+  const H = R.slice(0, 7172), f = parseClg(clgNov), C = compile(f, H);
+  const vars = ['L2', 'L3', 'L4'].flatMap((d) => dezenasDinamicas(d as any, H)).slice(0, 18);
+  const quina = montarBolao({ fixas: [], variaveis: vars, tipo: 'quina' }, C);
+  const quadra = montarBolao({ fixas: [], variaveis: vars, tipo: 'quadra' }, C);
+  assert.equal(quina.fechamento, Cnk(18, 5));
+  assert.ok(quadra.fechamento < quina.fechamento && quadra.total <= quadra.fechamento);
+});

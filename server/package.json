@@ -1,0 +1,18 @@
+{
+  "name": "quina-premium-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "matrizes": "node src/jobs/matrizes.ts data/matrizes",
+    "estudo": "node src/jobs/estudo.ts"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.19.1"
+  }
+}

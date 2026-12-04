@@ -1,0 +1,39 @@
+# Baixa a versão nova do GitHub, monta o app e reinicia só o servidor da Quina (o link público continua o mesmo).
+# Uso: powershell -ExecutionPolicy Bypass -File C:\QuinaPremium\atualizar-codigo.ps1
+$ErrorActionPreference = 'Stop'
+$R = 'C:\QuinaPremium'
+$git = 'C:\Program Files\Git\cmd\git.exe'
+$cfg = Get-Content "$R\config.json" -Raw | ConvertFrom-Json
+$ramo = if ($cfg.ramo) { $cfg.ramo } else { 'main' }
+$env:GIT_TERMINAL_PROMPT = '0'
+Set-Location "$R\codigo"
+& $git fetch -q origin $ramo
+& $git reset -q --hard "origin/$ramo"   # a pasta codigo é só cópia de implantação
+Write-Output "Codigo: $(& $git log --oneline -1)"
+
+Set-Location "$R\codigo\app"
+# via cmd /c: o PowerShell 5 trata avisos do npm (stderr) como erro
+cmd /c "npm install --no-audit --no-fund > `"$R\logs\npm-app.log`" 2>&1 && npm run build >> `"$R\logs\npm-app.log`" 2>&1"
+if ($LASTEXITCODE -ne 0) { throw "falha ao montar o app; veja $R\logs\npm-app.log" }
+
+Remove-Item "$R\app\*" -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item "$R\codigo\app\dist\*" "$R\app" -Recurse
+Copy-Item "$R\codigo\server\src\*" "$R\servidor\src" -Recurse -Force
+Copy-Item "$R\codigo\server\package.json" "$R\servidor" -Force
+Copy-Item "$R\codigo\implantacao\windows\*.ps1" $R -Exclude 'instalar.ps1' -Force
+# filtros e regras novas vêm com o código; histórico, prêmios, convites e codinomes ficam
+Copy-Item "$R\codigo\server\data\filtros.clg", "$R\codigo\server\data\acertos-base.json", "$R\codigo\server\data\plano-gratis.json" "$R\dados" -Force
+
+# reinicia só o node da Quina; o cloudflared segue com o mesmo link (não mexe no app da Lotofácil)
+Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+$env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
+$env:DADOS = "$R\dados"; $env:PASTA_APP = "$R\app"; $env:PORT = "$($cfg.porta)"
+Start-Process -WindowStyle Hidden -FilePath node -ArgumentList "`"$R\servidor\src\api\main.ts`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\servidor.log" -RedirectStandardError "$R\logs\servidor-erros.log"
+Start-Sleep -Seconds 12
+# matrizes de quina e quadra grandes: calcula em segundo plano (só as que faltam; guarda em dados\matrizes)
+if (-not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'jobs\\matrizes.ts' })) {
+  # prioridade baixa: as contas longas não podem deixar os servidores (Lotofácil, Mega e Quina) lentos
+  $m = Start-Process -PassThru -WindowStyle Hidden -FilePath node -ArgumentList "`"$R\servidor\src\jobs\matrizes.ts`" `"$R\dados\matrizes`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\matrizes.log" -RedirectStandardError "$R\logs\matrizes-erros.log"
+  try { $m.PriorityClass = 'BelowNormal' } catch { }
+}
+Write-Output (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$($cfg.porta)/v1/saude").Content

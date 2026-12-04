@@ -1,0 +1,36 @@
+// Atualização diária: node src/jobs/update.ts [caminho-do-historico]
+// A Quina sorteia de segunda a sábado às 20h (Brasília). Agendar às 21h30 e repetir de hora em hora até confirmar.
+// A API da CAIXA só responde a acessos do Brasil: rodar no computador da lotérica ou num servidor no Brasil.
+import { fileURLToPath } from 'node:url';
+import { readFile, writeFile, rename } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { carregar, salvar } from '../results/store.ts';
+import { caixa, segundaFonte, getJson } from '../results/fontes.ts';
+import { premioDe, paraLinha, type Premios } from '../results/premio.ts';
+import { atualizar } from '../results/atualizar.ts';
+
+const URL_CAIXA = 'https://servicebus2.caixa.gov.br/portaldeloterias/api/quina';
+const path = process.argv[2] ?? fileURLToPath(new URL('../../data/resultados.json', import.meta.url));
+const hist = await carregar(path);
+const rel = await atualizar(hist, caixa(), segundaFonte());
+if (rel.adicionados.length) await salvar(path, hist);
+
+// prêmios (rateio, acumulou, ganhadores) de cada concurso novo e a estimativa do próximo.
+// Só informativo: se falhar, não atrapalha a atualização dos resultados e é refeito na próxima rodada.
+const arq = join(dirname(path), 'premios.json');
+let premios: Premios = { porConcurso: {}, proximo: null };
+try { premios = JSON.parse(await readFile(arq, 'utf8')); } catch { /* primeiro uso */ }
+const faltando = hist.slice(-20).map((r) => r.concurso).filter((n) => !premios.porConcurso[n]);
+const ultimo = hist.at(-1)!.concurso;
+const premio: Record<string, string> = {};
+for (const n of new Set([...faltando, ultimo])) {
+  try {
+    const p = premioDe(await getJson(fetch, `${URL_CAIXA}/${n}`));
+    premios.porConcurso[n] = paraLinha(p);
+    if (n === ultimo) premios.proximo = p.proximo;
+    premio[n] = 'ok';
+  } catch (e) { premio[n] = 'erro: ' + (e as Error).message; }
+}
+await writeFile(arq + '.tmp', JSON.stringify(premios)); await rename(arq + '.tmp', arq);
+console.log(JSON.stringify({ historico: hist.length, ...rel, premio }));
+if (rel.pendentes.length) process.exitCode = 2;
