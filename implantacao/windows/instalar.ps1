@@ -41,3 +41,5 @@ $a4 = New-ScheduledTaskAction -Execute $ps -Argument "-NoProfile -WindowStyle Hi
 $t4 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 10)
 Register-ScheduledTask -TaskName 'QuinaPremium - Vigiar servidor' -Action $a4 -Trigger $t4 -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew) -Force | Out-Null
 Write-Output 'Instalado em C:\QuinaPremium. Crie dados\convites.json e rode iniciar.ps1.'
+# ligar junto com o Windows, sem precisar entrar (o Windows pede confirmação de administrador)
+& "$R\ligar-com-windows.ps1"
