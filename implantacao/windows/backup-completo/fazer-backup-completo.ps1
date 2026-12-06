@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $R = 'C:\QuinaPremium'
 $base = 'C:\QuinaPremium-backups'
 $out = Join-Path $base $Nome
-$stage = Join-Path $env:TEMP "quina-stage-$Nome"
+$stage = Join-Path $base "_copia-temporaria-$Nome"
 New-Item -ItemType Directory -Force $out, "$out\tarefas" | Out-Null
 Start-Transcript -Path "$out\backup.log" | Out-Null
 "[$(Get-Date -Format s)] inicio"
@@ -16,7 +16,7 @@ robocopy $R "$stage\QuinaPremium" /E /COPY:DAT /DCOPY:T /R:2 /W:1 /NP /NFL /NDL 
 if ($LASTEXITCODE -ge 8) { throw "robocopy falhou (codigo $LASTEXITCODE), veja robocopy.log" }
 "robocopy codigo $LASTEXITCODE (0-7 = ok)"
 $arqs = Get-ChildItem "$stage\QuinaPremium" -Recurse -File -Force
-$pref = "$stage\QuinaPremium\".Length
+$pref = (Get-Item "$stage\QuinaPremium").FullName.TrimEnd('\').Length + 1   # FullName vem com o caminho longo (TEMP pode ser 8.3)
 $arqs | ForEach-Object { [pscustomobject]@{ Caminho = $_.FullName.Substring($pref); Tamanho = $_.Length; SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } } |
   Export-Csv "$out\manifesto-sha256.csv" -NoTypeInformation -Encoding UTF8
 "manifesto: $($arqs.Count) arquivos, $([math]::Round(($arqs | Measure-Object Length -Sum).Sum/1MB,1)) MB"
