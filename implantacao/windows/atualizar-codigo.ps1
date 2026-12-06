@@ -25,12 +25,30 @@ Copy-Item "$R\codigo\implantacao\windows\*.ps1" $R -Exclude 'instalar.ps1' -Forc
 # filtros e regras novas vêm com o código; histórico, prêmios, convites e codinomes ficam
 Copy-Item "$R\codigo\server\data\filtros.clg", "$R\codigo\server\data\acertos-base.json", "$R\codigo\server\data\plano-gratis.json" "$R\dados" -Force
 
-# reinicia só o node da Quina; o cloudflared segue com o mesmo link (não mexe no app da Lotofácil)
-Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-$env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
-$env:DADOS = "$R\dados"; $env:PASTA_APP = "$R\app"; $env:PORT = "$($cfg.porta)"
-Start-Process -WindowStyle Hidden -FilePath node -ArgumentList "`"$R\servidor\src\api\main.ts`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\servidor.log" -RedirectStandardError "$R\logs\servidor-erros.log"
-Start-Sleep -Seconds 12
+# reinicia só o node da Quina; o cloudflared segue com o mesmo link (não mexe na Lotofácil nem na Mega).
+# O servidor roda no modo "sem login" (tarefa S4U) e, deste lado, nem sempre dá para pará-lo:
+# então pede ao vigia (que roda no mesmo modo) para reiniciar e espera o servidor novo responder.
+$porta = [int]$cfg.porta
+$antigo = (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+if (Get-ScheduledTask -TaskName 'QuinaPremium - Vigiar servidor' -ErrorAction SilentlyContinue) {
+  New-Item -ItemType File -Force "$R\logs\reiniciar.pedido" | Out-Null
+  Start-ScheduledTask -TaskName 'QuinaPremium - Vigiar servidor'
+  $novo = $null
+  for ($i = 0; $i -lt 45; $i++) {
+    Start-Sleep -Seconds 2
+    $novo = (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+    if ($novo -and $novo -ne $antigo -and -not (Test-Path "$R\logs\reiniciar.pedido")) { break }
+  }
+  if (-not $novo -or $novo -eq $antigo) { throw 'o servidor da Quina não reiniciou com o código novo; veja logs\vigia.log' }
+  Write-Output "Servidor reiniciado (processo $antigo -> $novo)"
+  Start-Sleep -Seconds 3
+} else {
+  Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  $env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
+  $env:DADOS = "$R\dados"; $env:PASTA_APP = "$R\app"; $env:PORT = "$($cfg.porta)"
+  Start-Process -WindowStyle Hidden -FilePath node -ArgumentList "`"$R\servidor\src\api\main.ts`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\servidor.log" -RedirectStandardError "$R\logs\servidor-erros.log"
+  Start-Sleep -Seconds 12
+}
 # matrizes de quina e quadra grandes: calcula em segundo plano (só as que faltam; guarda em dados\matrizes)
 if (-not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'jobs\\matrizes.ts' })) {
   # prioridade baixa: as contas longas não podem deixar os servidores (Lotofácil, Mega e Quina) lentos

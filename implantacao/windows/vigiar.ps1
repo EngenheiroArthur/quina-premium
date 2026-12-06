@@ -26,6 +26,13 @@ function Cuidar-Link {
     Anotar 'túnel da internet estava desligado; liguei de novo (o link muda: veja link.txt)'
   }
 }
+# pedido do atualizar-codigo.ps1: reiniciar o servidor com o código novo (o vigia roda no mesmo modo "sem login" do servidor e consegue parar o node antigo)
+if (Test-Path "$R\logs\reiniciar.pedido") {
+  Remove-Item "$R\logs\reiniciar.pedido" -Force -ErrorAction SilentlyContinue
+  Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Start-Sleep -Seconds 1
+  Anotar 'reiniciando o servidor a pedido da atualização de código'
+}
 try { Cuidar-Link } catch { Anotar "erro ao cuidar do link: $($_.Exception.Message)" }
 try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 "http://127.0.0.1:$($cfg.porta)/v1/saude" | Out-Null; exit 0 } catch { }
 # o servidor leva alguns segundos para subir: não liga outro se já existe um node da Quina começando
