@@ -128,6 +128,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
           <span><i className="tag a">A</i> falta no ciclo das ausentes</span>
           <span><i className="tag r">R</i> saiu no último concurso</span>
           <span className="so-celular"><b>atr</b> = atraso (concursos sem sair)</span>
+          <span className="contador-sel" aria-live="polite"><i className="amostra-sel" aria-hidden="true" /> {sel.length} {sel.length === 1 ? 'selecionada' : 'selecionadas'}</span>
         </div>
       </div>
         {p.juntas && (
