@@ -1,7 +1,8 @@
-# Inicia o servidor do Nova Tanabi Premium (Quina) e o link público grátis (Cloudflare Quick Tunnel).
+﻿# Inicia o servidor do Nova Tanabi Premium (Quina) e o link público grátis (Cloudflare Quick Tunnel).
 # O link muda a cada reinício; o endereço atual fica em link.txt.
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $MyInvocation.MyCommand.Path
+try { Start-Transcript -Path "$raiz\logs\iniciar.log" -Append | Out-Null } catch { }   # se algo parar este script, o motivo fica anotado aqui
 $cfg = Get-Content "$raiz\config.json" -Raw | ConvertFrom-Json
 if ([int]$cfg.porta -in 8787, 8788) { throw 'A porta da Quina não pode ser 8787 (Lotofácil) nem 8788 (Mega). Ajuste config.json (padrão 8789).' }
 $env:SEGREDO_TOKEN = $cfg.segredoToken
@@ -20,6 +21,7 @@ if (-not $cf) { $cf = "${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe" }
 # Mantém o link no ar: se o cloudflared cair (ou o Cloudflare recusar com 429), tenta de novo.
 $espera = 60
 while ($true) {
+ try {
   Remove-Item "$raiz\logs\tunel.log", "$raiz\link.txt" -ErrorAction SilentlyContinue
   $proc = Start-Process -PassThru -WindowStyle Hidden -FilePath $cf -ArgumentList "tunnel --no-autoupdate --url http://127.0.0.1:$($cfg.porta) --logfile `"$raiz\logs\tunel.log`" --metrics localhost:0 --label QuinaPremium"
   $ok = $false
@@ -29,6 +31,10 @@ while ($true) {
     if ($m) { $m.Matches[0].Value | Set-Content "$raiz\link.txt"; Write-Output "Link: $($m.Matches[0].Value)"; $ok = $true; break }
   }
   if ($ok) { $espera = 60; $proc.WaitForExit() } elseif (-not $proc.HasExited) { $proc.Kill() }
+ } catch {
+  # um erro aqui não pode derrubar o vigia do link: anota e tenta de novo
+  Add-Content "$raiz\logs\tunel-reinicios.log" "$(Get-Date -Format 'yyyy-MM-dd HH:mm') erro no vigia do link: $($_.Exception.Message)" -ErrorAction SilentlyContinue
+ }
   Add-Content "$raiz\logs\tunel-reinicios.log" "$(Get-Date -Format 'yyyy-MM-dd HH:mm') link caiu ou não abriu; nova tentativa em $espera s"
   Start-Sleep -Seconds $espera
   $espera = [Math]::Min($espera * 2, 900)
