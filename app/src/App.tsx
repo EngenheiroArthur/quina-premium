@@ -8,6 +8,7 @@ import { Filtros } from './telas/Filtros';
 import { Jogos } from './telas/Jogos';
 import { Conta } from './telas/Conta';
 import { TermoAceite } from './telas/Termo';
+import { AssinaturaLotoVision } from './LotoVision';
 
 type Aba = 'painel' | 'pergunte' | 'resultado' | 'estudos' | 'filtros' | 'jogos' | 'conta';
 const ICONES: Record<Aba, string> = {
@@ -84,6 +85,7 @@ export function App() {
         {aba === 'filtros' && <Filtros premium={premium} irConta={() => setAba('conta')} />}
         {aba === 'jogos' && <Jogos premium={premium} irConta={() => setAba('conta')} />}
         {aba === 'conta' && <Conta premium={premium} />}
+        <AssinaturaLotoVision />
       </main>
       <TermoAceite />
     </>

@@ -320,3 +320,21 @@ html{background:var(--bg)}
 .volante-legenda .contador-sel{border-color:var(--g);background:var(--card);color:var(--g);font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .amostra-sel{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid var(--g);background:rgba(4,9,23,.5) repeating-linear-gradient(135deg,rgba(255,214,0,.7) 0 2px,transparent 2px 5px)}
 .volante-grid .dz.sel strong,.volante-grid .dz.sel .pct,.volante-grid .dz.sel small{text-shadow:0 0 3px #000,0 0 6px #000}
+/* assinatura institucional LotoVision (só complemento; usa as cores do app) */
+.lv-rodape{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);text-align:center}
+.lv-rodape img{display:block;margin:0 auto;width:170px;height:auto}
+.lv-rodape p{margin:6px 0 10px;font-size:13px;color:var(--mut)}
+.lv-redes{display:flex;justify-content:center;gap:8px}
+.lv-redes a{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+.lv-redes a:hover,.lv-redes a:focus-visible{color:var(--ink);border-color:var(--p)}
+.lv-redes svg{width:20px;height:20px}
+.lv-sobre{text-align:center}
+.lv-sobre img{width:220px;max-width:100%;height:auto}
+.lv-slogan{margin:6px 0 12px;font-size:15px}
+.lv-canais{display:grid;gap:8px;text-align:left}
+@media (min-width:640px){.lv-canais{grid-template-columns:1fr 1fr}}
+.lv-canal{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;color:var(--ink);text-decoration:none}
+.lv-canal:hover,.lv-canal:focus-visible{border-color:var(--p)}
+.lv-canal svg{width:22px;height:22px;color:var(--mut);flex:none}
+.lv-canal small{display:block;color:var(--mut);font-size:12.5px}
+@media print{.lv-rodape,.lv-sobre{display:none}}
