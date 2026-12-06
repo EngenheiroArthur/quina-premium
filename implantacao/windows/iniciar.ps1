@@ -52,8 +52,19 @@ function Ligar-Servidor([string]$log) {
 }
 
 $L = 'tunel-reinicios.log'
-function Bater { Gravar 'cuidador.txt' "processo $PID, $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" }
-Bater
+# um só cuidador do link: quem ligou por último assume; o anterior percebe na próxima batida e sai
+$script:proc = $null
+function Bater {
+  $c = Ler 'cuidador.txt'
+  if ($c -and $c -notmatch "^processo $PID," -and (Idade 'cuidador.txt') -lt 1) {
+    Anotar $L "outro iniciar.ps1 ($c) assumiu o link; este (processo $PID) sai"
+    if ($script:proc) { try { $script:proc.Kill() } catch { } }
+    exit 0
+  }
+  Gravar 'cuidador.txt' "processo $PID, $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+}
+if ($SoTunel -and (Idade 'cuidador.txt') -lt 1) { Anotar $L "iniciar.ps1 -SoTunel não precisou: já há quem cuide do link ($(Ler 'cuidador.txt'))"; exit 0 }
+Gravar 'cuidador.txt' "processo $PID, $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"   # assume o link
 Anotar $L "iniciar.ps1 começou ($(if ($SoTunel) { 'só o link' } else { 'servidor e link' }); usuário $([Security.Principal.WindowsIdentity]::GetCurrent().Name))"
 
 # desliga o túnel anterior da Quina (pelo número guardado em estado\tunel.txt)
@@ -72,6 +83,7 @@ while ($true) {
   Remove-Item "$raiz\logs\tunel.log" -ErrorAction SilentlyContinue
   Remove-Item "$EST\religar-link.pedido" -ErrorAction SilentlyContinue
   $proc = Start-Process -PassThru -WindowStyle Hidden -FilePath $cf -ArgumentList "tunnel --no-autoupdate --url http://127.0.0.1:$($cfg.porta) --logfile `"$raiz\logs\tunel.log`" --metrics localhost:0 --label QuinaPremium"
+  $script:proc = $proc
   Gravar 'tunel.txt' "$($proc.Id)"
   $link = ''
   for ($i = 0; $i -lt 30 -and -not $proc.HasExited; $i++) {
