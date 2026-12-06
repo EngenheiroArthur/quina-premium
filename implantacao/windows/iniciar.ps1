@@ -79,6 +79,7 @@ $cf = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
 if (-not $cf) { $cf = "${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe" }
 $espera = 60
 while ($true) {
+ $pedido = $false
  try {
   Remove-Item "$raiz\logs\tunel.log" -ErrorAction SilentlyContinue
   Remove-Item "$EST\religar-link.pedido" -ErrorAction SilentlyContinue
@@ -100,6 +101,7 @@ while ($true) {
         Remove-Item "$EST\religar-link.pedido" -ErrorAction SilentlyContinue
         Anotar $L 'o vigia pediu para trocar o link; derrubando o túnel atual'
         try { $proc.Kill() } catch { }
+        $pedido = $true
         break
       }
       [void]$proc.WaitForExit(20000)
@@ -110,6 +112,7 @@ while ($true) {
  } catch {
   Anotar $L "erro no cuidado do link: $($_.Exception.Message)"
  }
+  if ($pedido) { Anotar $L 'abrindo o link novo agora'; continue }   # troca pedida pelo vigia: sem esperar
   Anotar $L "nova tentativa em $espera s"
   for ($s = 0; $s -lt $espera; $s += 20) { Bater; Start-Sleep -Seconds 20; if (Test-Path "$EST\religar-link.pedido") { break } }
   $espera = [Math]::Min($espera * 2, 900)
