@@ -31,7 +31,6 @@ Remove-Item $stage -Recurse -Force
 $ErrorActionPreference = 'Continue'
 git -C "$R\codigo" bundle create "$out\codigo.bundle" --all 2>&1 | Out-String
 git -C "$R\codigo" tag -f antes-lotovision-2026-12 2>&1 | Out-String
-git -C "$R\codigo" push origin refs/tags/antes-lotovision-2026-12 2>&1 | Out-String
 $ErrorActionPreference = 'Stop'
 Get-ScheduledTask | Where-Object { $_.TaskName -match 'Quina' } | ForEach-Object {
   Export-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath | Set-Content "$out\tarefas\$($_.TaskName).xml" -Encoding Unicode
