@@ -6,6 +6,13 @@ function Anotar([string]$texto) { try { Add-Content "$R\logs\vigia.log" "$(Get-D
 $cfg = Get-Content "$R\config.json" -Raw | ConvertFrom-Json
 if ([int]$cfg.porta -in 8787, 8788) { throw 'A porta da Quina não pode ser 8787 (Lotofácil) nem 8788 (Mega). Ajuste config.json (padrão 8789).' }
 function Cuidar-Link {
+  # pedido manual para trocar o link (crie logs\religar-link.pedido e rode a tarefa do vigia): derruba o túnel da Quina e abre outro
+  if (Test-Path "$R\logs\religar-link.pedido") {
+    Remove-Item "$R\logs\religar-link.pedido" -Force -ErrorAction SilentlyContinue
+    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' -and ($_.Name -eq 'cloudflared.exe' -or ($_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'QuinaPremium\\iniciar\.ps1')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Start-Sleep -Seconds 2
+    Anotar 'link derrubado a pedido (religar-link.pedido)'
+  }
   $procs = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' }
   $tunel = $procs | Where-Object { $_.Name -eq 'cloudflared.exe' }
   $cuidador = $procs | Where-Object { $_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'QuinaPremium\\iniciar\.ps1' }
