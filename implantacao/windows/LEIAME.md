@@ -12,4 +12,24 @@ Mesmo esquema dos apps da Lotofácil e da Mega: o servidor roda num computador n
 
 ## Convivência com os apps da Lotofácil e da Mega
 
-Os três rodam no mesmo computador sem se tocar: pastas, portas, tarefas agendadas e links separados. Cada script só para os processos cuja linha de comando tem a própria pasta (`QuinaPremium`, `MegaSenaPremium` ou `NovaTanabiPremium`). A tarefa "QuinaPremium - Vigiar servidor" confere a cada 10 minutos se o servidor da Quina responde e, se não, liga de novo. As contas longas de matrizes rodam com prioridade baixa.
+Os três rodam no mesmo computador sem se tocar: pastas, portas, tarefas agendadas e links separados. As contas longas de matrizes rodam com prioridade baixa.
+
+## Ligar sozinho com o Windows (sem login)
+
+`ligar-com-windows.ps1` (chamado pelo `instalar.ps1`) põe as tarefas Servidor, Vigiar e Atualizar resultados da Quina no modo S4U do Agendador: ligam 1 minuto depois do Windows, sem ninguém entrar e sem guardar senha.
+
+Nesse modo um processo não enxerga os outros, então servidor, túnel e vigia conversam por arquivos em `C:\QuinaPremium\estado`:
+
+- `cuidador.txt`: batida do `iniciar.ps1` a cada 20 s enquanto ele cuida do link (só um cuidador por vez).
+- `tunel.txt` / `servidor.txt`: número do processo do túnel e do servidor.
+- `religar-link.pedido`: pede ao cuidador para trocar o link.
+- `reiniciar.pedido`: o `atualizar-codigo.ps1` pede ao vigia para reiniciar o servidor.
+
+A tarefa "QuinaPremium - Vigiar servidor" roda a cada 10 minutos:
+
+- confere o link pela internet;
+- refaz `link.txt` e os atalhos do link (na pasta e na Área de Trabalho) se sumirem;
+- se o link não responde, pede outro ao cuidador ou, sem cuidador, liga `iniciar.ps1 -SoTunel`;
+- religa o servidor se ele não responder.
+
+Os logs ficam em `logs\`: `tunel-reinicios.log` (link), `vigia.log`, `iniciar.log` e `ligar-com-windows.log`.
