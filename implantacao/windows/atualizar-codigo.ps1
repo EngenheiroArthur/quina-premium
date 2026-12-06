@@ -31,28 +31,31 @@ Copy-Item "$R\codigo\server\data\filtros.clg", "$R\codigo\server\data\acertos-ba
 $porta = [int]$cfg.porta
 $antigo = (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
 if (Get-ScheduledTask -TaskName 'QuinaPremium - Vigiar servidor' -ErrorAction SilentlyContinue) {
-  New-Item -ItemType File -Force "$R\logs\reiniciar.pedido" | Out-Null
+  New-Item -ItemType Directory -Force "$R\estado" | Out-Null
+  New-Item -ItemType File -Force "$R\estado\reiniciar.pedido" | Out-Null
   Start-ScheduledTask -TaskName 'QuinaPremium - Vigiar servidor'
   $novo = $null
   for ($i = 0; $i -lt 45; $i++) {
     Start-Sleep -Seconds 2
     $novo = (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
-    if ($novo -and $novo -ne $antigo -and -not (Test-Path "$R\logs\reiniciar.pedido")) { break }
+    if ($novo -and $novo -ne $antigo -and -not (Test-Path "$R\estado\reiniciar.pedido")) { break }
   }
   if (-not $novo -or $novo -eq $antigo) { throw 'o servidor da Quina não reiniciou com o código novo; veja logs\vigia.log' }
   Write-Output "Servidor reiniciado (processo $antigo -> $novo)"
   Start-Sleep -Seconds 3
 } else {
-  Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  if ($antigo) { try { Stop-Process -Id $antigo -Force -ErrorAction Stop } catch { } }
   $env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
   $env:DADOS = "$R\dados"; $env:PASTA_APP = "$R\app"; $env:PORT = "$($cfg.porta)"
   Start-Process -WindowStyle Hidden -FilePath node -ArgumentList "`"$R\servidor\src\api\main.ts`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\servidor.log" -RedirectStandardError "$R\logs\servidor-erros.log"
   Start-Sleep -Seconds 12
 }
 # matrizes de quina e quadra grandes: calcula em segundo plano (só as que faltam; guarda em dados\matrizes)
-if (-not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'jobs\\matrizes.ts' })) {
+$pm = if (Test-Path "$R\estado\matrizes.txt") { (Get-Content "$R\estado\matrizes.txt" -Raw).Trim() } else { '' }
+if (-not ($pm -match '^\d+$' -and (Get-Process -Id ([int]$pm) -ErrorAction SilentlyContinue))) {
   # prioridade baixa: as contas longas não podem deixar os servidores (Lotofácil, Mega e Quina) lentos
   $m = Start-Process -PassThru -WindowStyle Hidden -FilePath node -ArgumentList "`"$R\servidor\src\jobs\matrizes.ts`" `"$R\dados\matrizes`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\matrizes.log" -RedirectStandardError "$R\logs\matrizes-erros.log"
   try { $m.PriorityClass = 'BelowNormal' } catch { }
+  New-Item -ItemType Directory -Force "$R\estado" | Out-Null; [IO.File]::WriteAllText("$R\estado\matrizes.txt", "$($m.Id)")
 }
 Write-Output (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$($cfg.porta)/v1/saude").Content

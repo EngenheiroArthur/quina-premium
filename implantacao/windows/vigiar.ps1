@@ -1,52 +1,99 @@
 ﻿# Vigia da Quina (a cada 10 minutos): cuida do link da internet e do servidor.
-# Link: refaz o link.txt (e o atalho do link) se sumir; se o túnel da Quina estiver desligado sem ninguém cuidando, liga só o túnel (o link muda).
-# Servidor: se não responder, liga de novo. Só mexe nos processos da Quina; não toca na Lotofácil nem na Mega.
-$R = 'C:\QuinaPremium'
-function Anotar([string]$texto) { try { Add-Content "$R\logs\vigia.log" "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" } catch { } }
-$cfg = Get-Content "$R\config.json" -Raw | ConvertFrom-Json
+# Não procura processos (no modo sem login um processo não enxerga os outros): usa os arquivos da pasta estado
+# e confere o link e o servidor de verdade, pela rede.
+#   Link: refaz o registro (link.txt e atalhos) se sumir; se o link não responder, pede ao iniciar.ps1 para trocar
+#   ou, se ninguém estiver cuidando do link, liga o iniciar.ps1 -SoTunel.
+#   Servidor: se não responder, liga de novo. Atende o pedido de reinício do atualizar-codigo.ps1.
+# Só mexe na Quina; não toca na Lotofácil nem na Mega.
+$raiz = 'C:\QuinaPremium'
+$cfg = Get-Content "$raiz\config.json" -Raw | ConvertFrom-Json
 if ([int]$cfg.porta -in 8787, 8788) { throw 'A porta da Quina não pode ser 8787 (Lotofácil) nem 8788 (Mega). Ajuste config.json (padrão 8789).' }
+# ---- estado da Quina em arquivos (no modo sem login um processo não enxerga os outros; tudo conversa por aqui) ----
+$EST = "$raiz\estado"; New-Item -ItemType Directory -Force $EST, "$raiz\logs" | Out-Null
+function Anotar([string]$arquivo, [string]$texto) { try { Add-Content "$raiz\logs\$arquivo" "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $texto" } catch { } }
+function Gravar([string]$nome, [string]$valor) { try { [IO.File]::WriteAllText("$EST\$nome", $valor) } catch { } }
+function Ler([string]$nome) { try { if (Test-Path "$EST\$nome") { return ([IO.File]::ReadAllText("$EST\$nome")).Trim() } } catch { }; return '' }
+function Idade([string]$nome) { if (Test-Path "$EST\$nome") { return ((Get-Date) - (Get-Item "$EST\$nome").LastWriteTime).TotalMinutes } return 99999 }
+# para um processo da Quina pelo número guardado, só se ainda for o mesmo programa (o número pode ter sido reaproveitado)
+function Parar-Pid([string]$id, [string]$programa) {
+  if ($id -notmatch '^\d+$') { return }
+  try { $p = Get-Process -Id ([int]$id) -ErrorAction Stop; if ($p.ProcessName -eq $programa) { Stop-Process -Id $p.Id -Force -ErrorAction Stop } } catch { }
+}
+$BOOT = (Get-Date).AddYears(-1); try { $BOOT = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime } catch { }
+function Ler-Desde-Boot([string]$nome) { if ((Test-Path "$EST\$nome") -and (Get-Item "$EST\$nome").LastWriteTime -gt $BOOT) { return (Ler $nome) } return '' }
+function Pid-Da-Porta { try { return [string](Get-NetTCPConnection -LocalPort ([int]$cfg.porta) -State Listen -ErrorAction Stop | Select-Object -First 1).OwningProcess } catch { return '' } }
+function Area-De-Trabalho {
+  $d = ''
+  try { $d = [Environment]::GetFolderPath('Desktop') } catch { }
+  if ($d -and (Test-Path $d)) { return $d }
+  $achados = @(Get-ChildItem "$env:USERPROFILE\OneDrive*" -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem $_.FullName -Directory -ErrorAction SilentlyContinue } | Where-Object { $_.Name -match '^(.rea de Trabalho|Desktop)$' })
+  if ($achados.Count) { return $achados[0].FullName }
+  if (Test-Path "$env:USERPROFILE\Desktop") { return "$env:USERPROFILE\Desktop" }
+  return ''
+}
+# grava o registro do link (link.txt) e os atalhos; cada parte tem seu próprio try: uma falha aqui nunca derruba a rotina
+function Registrar-Link([string]$link, [string]$log) {
+  try { [IO.File]::WriteAllText("$raiz\link.txt", $link) } catch { Anotar $log "ERRO ao gravar link.txt: $($_.Exception.Message)" }
+  $url = "[InternetShortcut]`r`nURL=$link`r`n"
+  try { [IO.File]::WriteAllText("$raiz\Quina - link da internet.url", $url) } catch { Anotar $log "ERRO ao gravar o atalho na pasta: $($_.Exception.Message)" }
+  try { $d = Area-De-Trabalho; if ($d) { [IO.File]::WriteAllText("$d\Nova Tanabi Premium Quina - link da internet.url", $url) } else { Anotar $log 'não achei a Área de Trabalho para o atalho do link' } } catch { Anotar $log "ERRO ao gravar o atalho na Área de Trabalho: $($_.Exception.Message)" }
+}
+function Ligar-Servidor([string]$log) {
+  $env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
+  $env:DADOS = "$raiz\dados"; $env:PASTA_APP = "$raiz\app"; $env:PORT = "$($cfg.porta)"
+  $node = (Get-Command node -ErrorAction SilentlyContinue).Source; if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
+  $p = Start-Process -PassThru -WindowStyle Hidden -FilePath $node -ArgumentList "`"$raiz\servidor\src\api\main.ts`"" -WorkingDirectory "$raiz\servidor" -RedirectStandardOutput "$raiz\logs\servidor.log" -RedirectStandardError "$raiz\logs\servidor-erros.log"
+  Gravar 'servidor.txt' "$($p.Id)"
+  Anotar $log "servidor ligado (processo $($p.Id))"
+}
+
+$L = 'vigia.log'
+function Responde([string]$url, [int]$tentativas) {
+  for ($i = 0; $i -lt $tentativas; $i++) {
+    try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 $url | Out-Null; return $true } catch { if ($i -lt $tentativas - 1) { Start-Sleep -Seconds 10 } }
+  }
+  return $false
+}
 function Cuidar-Link {
-  # pedido manual para trocar o link (crie logs\religar-link.pedido e rode a tarefa do vigia): derruba o túnel da Quina e abre outro
-  if (Test-Path "$R\logs\religar-link.pedido") {
-    Remove-Item "$R\logs\religar-link.pedido" -Force -ErrorAction SilentlyContinue
-    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' -and ($_.Name -eq 'cloudflared.exe' -or ($_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'QuinaPremium\\iniciar\.ps1')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-    Start-Sleep -Seconds 2
-    Anotar 'link derrubado a pedido (religar-link.pedido)'
+  $cuidando = (Idade 'cuidador.txt') -lt 2      # o iniciar.ps1 bate a cada 20 s
+  $link = ''
+  try { if (Test-Path "$raiz\link.txt") { $link = ([IO.File]::ReadAllText("$raiz\link.txt")).Trim() } } catch { }
+  if (-not $link -and $cuidando -and (Test-Path "$raiz\logs\tunel.log")) {
+    $m = Select-String -Path "$raiz\logs\tunel.log" -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -ErrorAction SilentlyContinue | Select-Object -Last 1
+    if ($m) { $link = $m.Matches[0].Value; Registrar-Link $link $L; Anotar $L "o registro do link tinha sumido; refeito com $link" }
   }
-  $procs = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'QuinaPremium' }
-  $tunel = $procs | Where-Object { $_.Name -eq 'cloudflared.exe' }
-  $cuidador = $procs | Where-Object { $_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'QuinaPremium\\iniciar\.ps1' }
-  if ($tunel) {
-    $atual = if (Test-Path "$R\link.txt") { (Get-Content "$R\link.txt" -Raw).Trim() } else { '' }
-    if (-not $atual -and (Test-Path "$R\logs\tunel.log")) {
-      $m = Select-String -Path "$R\logs\tunel.log" -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -ErrorAction SilentlyContinue | Select-Object -Last 1
-      if ($m) {
-        $link = $m.Matches[0].Value
-        [IO.File]::WriteAllText("$R\link.txt", $link)
-        [IO.File]::WriteAllText("$R\Quina - link da internet.url", "[InternetShortcut]`r`nURL=$link`r`n")
-        Anotar "link.txt tinha sumido; refeito com $link"
-      }
-    }
-    if (-not $cuidador) { Anotar 'aviso: túnel no ar, mas o iniciar.ps1 que cuida dele não está rodando (se o túnel cair, o vigia liga de novo)' }
-  } elseif (-not $cuidador) {
-    Start-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$R\iniciar.ps1`" -SoTunel"
-    Anotar 'túnel da internet estava desligado; liguei de novo (o link muda: veja link.txt)'
+  if ((Idade 'tunel.txt') -lt 3) { return }    # túnel acabou de ligar: ainda pode estar subindo
+  if (Test-Path "$EST\religar-link.pedido") {
+    if ($cuidando) { return }                   # já pedido; o iniciar.ps1 atende em até 20 s
+    Remove-Item "$EST\religar-link.pedido" -ErrorAction SilentlyContinue
+  }
+  $ok = $link -and (Responde "$($link.TrimEnd('/'))/v1/saude" 2)
+  if ($ok -and $cuidando) { return }
+  if ($ok) {
+    if ((Idade 'aviso-cuidador.txt') -gt 60) { Gravar 'aviso-cuidador.txt' 'x'; Anotar $L 'aviso: o link responde, mas o iniciar.ps1 não está cuidando dele (se cair, este vigia abre outro)' }
+    return
+  }
+  if ($cuidando) {
+    Gravar 'religar-link.pedido' "$(Get-Date -Format s)"
+    Anotar $L "o link $link não respondeu; pedi ao iniciar.ps1 para abrir outro"
+  } else {
+    Parar-Pid (Ler-Desde-Boot 'tunel.txt') 'cloudflared'
+    Start-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$raiz\iniciar.ps1`" -SoTunel"
+    Anotar $L "o link $(if ($link) { $link } else { '(sem registro)' }) não respondeu e ninguém cuidava dele; liguei o iniciar.ps1 -SoTunel (o link muda)"
   }
 }
-# pedido do atualizar-codigo.ps1: reiniciar o servidor com o código novo (o vigia roda no mesmo modo "sem login" do servidor e consegue parar o node antigo)
-if (Test-Path "$R\logs\reiniciar.pedido") {
-  Remove-Item "$R\logs\reiniciar.pedido" -Force -ErrorAction SilentlyContinue
-  Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-  Start-Sleep -Seconds 1
-  Anotar 'reiniciando o servidor a pedido da atualização de código'
+try { Cuidar-Link } catch { Anotar $L "erro ao cuidar do link: $($_.Exception.Message)" }
+
+# pedido do atualizar-codigo.ps1: reiniciar o servidor com o código novo
+if (Test-Path "$EST\reiniciar.pedido") {
+  Remove-Item "$EST\reiniciar.pedido" -Force -ErrorAction SilentlyContinue
+  $velho = Pid-Da-Porta; Parar-Pid $velho 'node'; Start-Sleep -Seconds 1
+  Anotar $L "reiniciando o servidor a pedido da atualização de código (processo antigo $velho)"
+  try { Ligar-Servidor $L } catch { Anotar $L "ERRO ao ligar o servidor: $($_.Exception.Message)" }
+  exit 0
 }
-try { Cuidar-Link } catch { Anotar "erro ao cuidar do link: $($_.Exception.Message)" }
-try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 15 "http://127.0.0.1:$($cfg.porta)/v1/saude" | Out-Null; exit 0 } catch { }
-# o servidor leva alguns segundos para subir: não liga outro se já existe um node da Quina começando
-if (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' -and $_.CreationDate -gt (Get-Date).AddMinutes(-2) }) { exit 0 }
-Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'QuinaPremium' -and $_.CommandLine -match 'api\\main.ts' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-$env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
-$env:DADOS = "$R\dados"; $env:PASTA_APP = "$R\app"; $env:PORT = "$($cfg.porta)"
-$node = (Get-Command node -ErrorAction SilentlyContinue).Source; if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
-Start-Process -WindowStyle Hidden -FilePath $node -ArgumentList "`"$R\servidor\src\api\main.ts`"" -WorkingDirectory "$R\servidor" -RedirectStandardOutput "$R\logs\servidor.log" -RedirectStandardError "$R\logs\servidor-erros.log"
-Anotar 'servidor não respondia; liguei de novo'
+if (Responde "http://127.0.0.1:$($cfg.porta)/v1/saude" 1) { exit 0 }
+if ((Idade 'servidor.txt') -lt 2) { exit 0 }     # o servidor leva alguns segundos para subir
+$velho = Pid-Da-Porta; if ($velho) { Parar-Pid $velho 'node'; Start-Sleep -Seconds 1 }
+Anotar $L 'servidor não respondia; ligando de novo'
+try { Ligar-Servidor $L } catch { Anotar $L "ERRO ao ligar o servidor: $($_.Exception.Message)" }
