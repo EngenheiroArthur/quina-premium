@@ -7,7 +7,7 @@ Mesmo esquema dos apps da Lotofácil e da Mega: o servidor roda num computador n
 3. Rode `C:\QuinaPremium\iniciar.ps1`. O link aparece na tela e em `link.txt`.
 
 - Reinicia sozinho quando o usuário entra no Windows; o link muda a cada reinício.
-- Resultados e prêmios: pelo calendário da CAIXA (o vigia, a cada 10 min, busca a partir das 20h15 do dia do próximo concurso até ele entrar; em dia sem sorteio não busca) e também, como reserva, todas as noites às 21h30, 22h30 e 23h30, e todo dia às 9h (só aceita o concurso quando a CAIXA e uma fonte de conferência batem: a segunda fonte, loteriascaixa-api; se ela estiver fora do ar ou atrasada, a terceira, api.guidi.dev.br. Se alguma conferência divergir, o concurso não entra).
+- Resultados e prêmios: pelo calendário da CAIXA (o vigia, a cada 10 min, busca a partir das 17h do dia do próximo concurso até ele entrar; em dia sem sorteio não busca) e também, como reserva, todas as noites às 21h30, 22h30 e 23h30, e todo dia às 9h (só aceita o concurso quando a CAIXA e uma fonte de conferência batem: a segunda fonte, loteriascaixa-api; se ela estiver fora do ar ou atrasada, a terceira, api.guidi.dev.br. Se alguma conferência divergir, o concurso não entra).
 - Registros em `C:\QuinaPremium\logs`.
 
 ## Convivência com os apps da Lotofácil e da Mega

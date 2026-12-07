@@ -5,7 +5,7 @@
 #   ou, se ninguém estiver cuidando do link, liga o iniciar.ps1 -SoTunel.
 #   Servidor: se não responder, liga de novo. Atende o pedido de reinício do atualizar-codigo.ps1.
 #   Resultados: segue o calendário da CAIXA (data do próximo concurso guardada em dados\premios.json). A partir das
-#   20h15 do dia marcado, busca o resultado a cada rodada até ele entrar. Em dia sem sorteio não busca nada.
+#   17h do dia marcado, busca o resultado a cada rodada até ele entrar. Em dia sem sorteio não busca nada.
 # Só mexe na Quina; não toca na Lotofácil nem na Mega.
 $raiz = 'C:\QuinaPremium'
 $cfg = Get-Content "$raiz\config.json" -Raw | ConvertFrom-Json
@@ -88,7 +88,7 @@ try { Cuidar-Link } catch { Anotar $L "erro ao cuidar do link: $($_.Exception.Me
 
 # ---- resultados pelo calendário da CAIXA ----
 # A CAIXA informa a data do próximo concurso (guardada em dados\premios.json a cada atualização).
-# Do dia marcado em diante, depois das 20h15 (o sorteio é às 20h), roda o atualizar.ps1 a cada rodada até o concurso entrar.
+# Do dia marcado em diante, a partir das 17h (o sorteio costuma ser às 20h, mas a CAIXA antecipa em véspera de feriado, ex.: 24/12 às 17h), roda o atualizar.ps1 a cada rodada até o concurso entrar.
 function Buscar-Pelo-Calendario {
   $arq = "$raiz\dados\premios.json"
   if (-not (Test-Path $arq)) { return }
@@ -98,7 +98,7 @@ function Buscar-Pelo-Calendario {
   foreach ($linha in (Get-Content "$raiz\dados\resultados.json" -Tail 4)) { if ($linha -match '"concurso":(\d+)') { $ultimo = [int]$Matches[1] } }
   if ($ultimo -ge [int]$prox.concurso) { return }                       # já está no app
   $dia = [datetime]::ParseExact("$($prox.data)", 'dd/MM/yyyy', $null)
-  if ((Get-Date) -lt $dia.AddHours(20).AddMinutes(15)) { return }        # ainda não é hora do sorteio
+  if ((Get-Date) -lt $dia.AddHours(17)) { return }        # ainda não é hora do sorteio
   if ((Idade 'atualizando.lock') -lt 5) { return }                       # outra busca em andamento
   Anotar $L "calendário: concurso $($prox.concurso) marcado para $($prox.data) e ainda não está no app (último $ultimo); buscando"
   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$raiz\atualizar.ps1"
