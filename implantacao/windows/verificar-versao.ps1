@@ -1,6 +1,6 @@
 # Confere se a versão publicada está mesmo no ar: o atalho do PC (localhost) e o link da internet
 # precisam entregar o mesmo app da Quina que acabou de ser montado em C:\QuinaPremium\app.
-# Só lê: não liga, não desliga e não altera nada (nem a Lotofácil em C:\NovaTanabiPremium nem a Mega em C:\MegaSenaPremium).
+# Só lê: não liga, não desliga e não altera nada. Confere exclusivamente a Quina Premium.
 # Uso: powershell -ExecutionPolicy Bypass -File C:\QuinaPremium\verificar-versao.ps1
 $R = 'C:\QuinaPremium'
 $falhas = 0
@@ -36,12 +36,6 @@ foreach ($u in $enderecos) {
   try { $js = (Invoke-WebRequest ($u + $esperado) -UseBasicParsing -TimeoutSec 20).Content } catch { $js = '' }
   if ($js.Length -lt 10000) { Falha "$u nao entrega o arquivo do app"; continue }
   Ok "$u versao nova no ar, ultimo concurso $($saude.ultimoConcurso)"
-}
-
-# só confere (sem mexer) que a Lotofácil e a Mega continuam respondendo depois da atualização
-foreach ($o in @(@{ nome = 'Lotofacil'; porta = 8787 }, @{ nome = 'Mega'; porta = 8788 })) {
-  try { $null = Invoke-WebRequest "http://localhost:$($o.porta)/v1/saude" -UseBasicParsing -TimeoutSec 5; Write-Output "OK     app da $($o.nome) continua respondendo" }
-  catch { Write-Output "AVISO  app da $($o.nome) nao respondeu em localhost:$($o.porta) (nao foi mexido por este script)" }
 }
 
 if ($falhas) { Write-Output "RESULTADO: $falhas falha(s)"; exit 1 } else { Write-Output 'RESULTADO: tudo certo, pronto para teste' }
