@@ -13,7 +13,7 @@ const dir = process.env.DADOS ? pathToFileURL(join(process.env.DADOS, '/')) : ne
 
 let ctx: Contexto = await carregarContexto(dir);
 // aquece a contagem de dezenas que saem juntas no histórico todo (leva ~1 s)
-setTimeout(() => { const u = ctx.resultados.at(-1)!; juntas(ctx.hist, ctx.hist.length); geral(ctx.hist, u.concurso, u.data); }, 100);
+setTimeout(() => { const u = ctx.regulares.at(-1)!; juntas(ctx.hist, ctx.hist.length); geral(ctx.hist, u.concurso, u.data, ctx.numeros); }, 100);
 const assinaturas = new Assinaturas(fileURLToPath(new URL('assinaturas.json', dir)));
 await assinaturas.carregar();
 
@@ -27,7 +27,7 @@ const recarregar = async (forcar: boolean) => {
   recarregando = true;
   try {
     const m = await marca();
-    if (forcar || m !== ultimaMarca) { ctx = await carregarContexto(dir); ultimaMarca = m; console.log(`histórico recarregado: último concurso ${ctx.resultados.at(-1)!.concurso}`); }
+    if (forcar || m !== ultimaMarca) { ctx = await carregarContexto(dir); ultimaMarca = m; console.log(`histórico recarregado: último concurso ${ctx.regulares.at(-1)!.concurso}`); }
   } catch (e) { console.error('recarga falhou', e); } finally { recarregando = false; }
 };
 setInterval(() => recarregar(false), 30 * 1000).unref();
@@ -38,4 +38,4 @@ const porta = Number(process.env.PORT ?? 8080);
 // Assim ninguém da mesma rede Wi-Fi entra direto pela porta, pulando o Cloudflare e os limites.
 const host = process.env.HOST ?? '127.0.0.1';
 criarApi(() => ctx, assinaturas, { segredoToken: exigir('SEGREDO_TOKEN'), segredoWebhook: exigir('SEGREDO_WEBHOOK'), usarWorker: true, pastaApp: process.env.PASTA_APP, pastaMatrizes: fileURLToPath(new URL('matrizes/', dir)), arquivoUso: fileURLToPath(new URL('uso.json', dir)) })
-  .listen(porta, host, () => console.log(`API ouvindo em ${host}:${porta}, último concurso ${ctx.resultados.at(-1)!.concurso}`));
+  .listen(porta, host, () => console.log(`API ouvindo em ${host}:${porta}, último concurso ${ctx.regulares.at(-1)!.concurso}`));

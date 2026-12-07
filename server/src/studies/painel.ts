@@ -10,6 +10,9 @@ export const PRIMOS = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 4
 export const MOLDURA = new Set(TODAS.filter((d) => d <= 10 || d >= 71 || d % 10 === 1 || d % 10 === 0));
 
 export type Hist = ReadonlyArray<readonly number[]>;
+/** número do concurso na posição `pos` (1 = primeiro do histórico). Sem a lista, a posição é o próprio número. */
+export type Numeros = readonly number[] | undefined;
+export const nro = (numeros: Numeros, pos: number) => (pos >= 1 && numeros?.[pos - 1]) || pos;
 interface Idx { lo: Uint32Array; mi: Uint32Array; hi: Uint32Array; n: number }
 let idxCache: { h: Hist; n: number; idx: Idx } | null = null;
 function indice(hist: Hist): Idx {
@@ -43,14 +46,14 @@ export function ciclo(hist: Hist, ausentes = false): Ciclo & { duracoes: number[
 }
 
 /** Ciclo inverso: do último concurso para trás, até faltar o mínimo antes de completar as 80. */
-export function cicloInverso(hist: Hist) {
+export function cicloInverso(hist: Hist, numeros?: Numeros) {
   let u = new Set<number>(), antes = new Set<number>(), k = 0;
   for (let i = hist.length - 1; i >= 0; i--) { antes = new Set(u); for (const d of hist[i]) u.add(d); k++; if (u.size === N) break; }
   const completo = u.size === N, concursos = completo ? k - 1 : k, vistas = completo ? antes : u;
-  return { inicio: hist.length - concursos + 1, concursos, faltam: TODAS.filter((d) => !vistas.has(d)) };
+  return { inicio: nro(numeros, hist.length - concursos + 1), concursos, faltam: TODAS.filter((d) => !vistas.has(d)) };
 }
 
-export function painel(hist: Hist, janela = 15): Painel {
+export function painel(hist: Hist, janela = 15, numeros?: Numeros): Painel {
   const n = hist.length;
   if (!n) throw new Error('histórico vazio');
   const c = ciclo(hist), a = ciclo(hist, true);
@@ -62,14 +65,14 @@ export function painel(hist: Hist, janela = 15): Painel {
     return { dezena: d, total, recentes, atraso, seguidas, saiuNoUltimo: hist[n - 1].includes(d), faltaNoCiclo: c.fechouAgora || c.faltam.includes(d), faltaNoCicloAusentes: a.fechouAgora || a.faltam.includes(d) };
   });
   const { duracoes: _1, ...ci } = c, { duracoes: _2, ...ca } = a;
-  return { concurso: n, janela, dezenas, ciclo: ci, cicloAusentes: ca, cicloInverso: cicloInverso(hist), repetidas: n > 1 ? hist[n - 1].filter((d) => hist[n - 2].includes(d)).length : null };
+  return { concurso: nro(numeros, n), janela, dezenas, ciclo: ci, cicloAusentes: ca, cicloInverso: cicloInverso(hist, numeros), repetidas: n > 1 ? hist[n - 1].filter((d) => hist[n - 2].includes(d)).length : null };
 }
 
 // ---------- consulta de uma combinação ----------
 export interface Consulta { dezenas: number[]; concursos: number; vezes: number; esperado: number; ultimos: { janela: number; vezes: number }[]; atraso: number; maiorAtraso: number; intervaloMedio: number | null; ultimoConcurso: number | null }
 
 /** Estatística de uma combinação de 1 a 5 dezenas. */
-export function consultar(hist: Hist, dezenas: number[]): Consulta {
+export function consultar(hist: Hist, dezenas: number[], numeros?: Numeros): Consulta {
   const I = indice(hist), n = I.n, ds = [...new Set(dezenas)].sort((a, b) => a - b), m = toMask(ds);
   let vezes = 0, ultimo = -1, maior = 0;
   for (let i = 0; i < n; i++) if (tem(I, i, m)) { maior = Math.max(maior, i - ultimo - 1); ultimo = i; vezes++; }
@@ -77,7 +80,7 @@ export function consultar(hist: Hist, dezenas: number[]): Consulta {
   maior = Math.max(maior, atraso);
   const ultimos = [10, 20, 30, 50, 100, 200].map((j) => { let v = 0; for (let i = Math.max(0, n - j); i < n; i++) if (tem(I, i, m)) v++; return { janela: j, vezes: v }; });
   const k = ds.length;
-  return { dezenas: ds, concursos: n, vezes, esperado: (n * comb(N - k, K - k)) / comb(N, K), ultimos, atraso, maiorAtraso: maior, intervaloMedio: vezes ? n / vezes : null, ultimoConcurso: ultimo >= 0 ? ultimo + 1 : null };
+  return { dezenas: ds, concursos: n, vezes, esperado: (n * comb(N - k, K - k)) / comb(N, K), ultimos, atraso, maiorAtraso: maior, intervaloMedio: vezes ? n / vezes : null, ultimoConcurso: ultimo >= 0 ? nro(numeros, ultimo + 1) : null };
 }
 
 // ---------- subconjuntos dos sorteios (duplas, trios...) ----------
@@ -160,7 +163,7 @@ export interface Geral {
 }
 
 let cacheGeral: { n: number; g: Geral } | null = null;
-export function geral(hist: Hist, concurso: number, data: string): Geral {
+export function geral(hist: Hist, concurso: number, data: string, numeros?: Numeros): Geral {
   const n = hist.length;
   if (cacheGeral && cacheGeral.n === n) return cacheGeral.g;
   const c = ciclo(hist), ult = [...hist[n - 1]];
@@ -176,7 +179,7 @@ export function geral(hist: Hist, concurso: number, data: string): Geral {
     ultimo: { dezenas: ult, perfil: perfis[n - 1], repetidas: n > 1 ? rep(n - 1) : null, voltaram: ult.filter((d) => atrasoDe(d, n - 2) >= 20) },
     comum: { pares: moda((i) => perfis[i].pares), primos: moda((i) => perfis[i].primos), moldura: moda((i) => perfis[i].moldura), soma: [somas[Math.floor(n * 0.25)], somas[Math.floor(n * 0.75)]], repetidas: moda(rep) },
     ciclo: { numero: c.numero, concursos: c.concursos, fechouAgora: c.fechouAgora, faltam: c.faltam.map((d) => ({ dezena: d, atraso: atrasoDe(d) })), media: c.duracoes.length ? c.duracoes.reduce((a, b) => a + b, 0) / c.duracoes.length : 0, ultimos: c.duracoes.slice(-8) },
-    inverso: cicloInverso(hist),
+    inverso: cicloInverso(hist, numeros),
     dezenasAtrasadas: atrasos(hist, 1, 5), duplasAtrasadas: atrasos(hist, 2, 5), triosAtrasados: atrasos(hist, 3, 5, 4),
     quentes: rec.slice().sort((a, b) => b.vezes - a.vezes || a.dezena - b.dezena).slice(0, 5),
     frias: rec.slice().sort((a, b) => a.vezes - b.vezes || a.dezena - b.dezena).slice(0, 5),

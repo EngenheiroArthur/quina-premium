@@ -13,6 +13,9 @@ export async function getJson(f: Fetch, url: string, timeoutMs = 20000): Promise
   return res.json();
 }
 
+/** A CAIXA marca o concurso especial com indicadorConcursoEspecial = 2 (o regular vem com 1). */
+export const especialCaixa = (j: any) => j.indicadorConcursoEspecial != null && Number(j.indicadorConcursoEspecial) !== 1;
+
 /** API oficial do portal de loterias da Caixa. */
 export function caixa(f: Fetch = fetch): Fonte {
   const base = 'https://servicebus2.caixa.gov.br/portaldeloterias/api/quina';
@@ -20,6 +23,7 @@ export function caixa(f: Fetch = fetch): Fonte {
     concurso: Number(j.numero),
     data: String(j.dataApuracao ?? ''),
     dezenas: (j.listaDezenas ?? j.dezenasSorteadasOrdemSorteio ?? []).map(Number),
+    especial: especialCaixa(j),
   });
   return { nome: 'caixa', latest: async () => conv(await getJson(f, base)), get: async (n) => conv(await getJson(f, `${base}/${n}`)) };
 }
@@ -33,6 +37,7 @@ export function segundaFonte(f: Fetch = fetch, base = process.env.QUINA_FONTE2_U
     concurso: Number(j.concurso),
     data: String(j.data ?? ''),
     dezenas: (j.dezenas ?? []).map(Number),
+    especial: j.concursoEspecial === true,
   });
   return { nome: 'fonte2', latest: async () => conv(await getJson(f, `${base}/latest`)), get: async (n) => conv(await getJson(f, `${base}/${n}`)) };
 }
@@ -47,6 +52,7 @@ export function terceiraFonte(f: Fetch = fetch, base = process.env.QUINA_FONTE3_
     concurso: Number(j.numero),
     data: String(j.dataApuracao ?? ''),
     dezenas: (j.listaDezenas ?? j.dezenasSorteadasOrdemSorteio ?? []).map(Number),
+    especial: especialCaixa(j),
   });
   return { nome: 'fonte3', latest: async () => conv(await getJson(f, `${base}/ultimo`)), get: async (n) => conv(await getJson(f, `${base}/${n}`)) };
 }

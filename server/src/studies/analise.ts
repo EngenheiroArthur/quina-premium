@@ -1,7 +1,7 @@
 // Análise da escolha de dezenas (fixas + variáveis) para o fechamento: até 50 informações,
 // todas com dados públicos (histórico de resultados). Nada dos filtros Pedras Preciosas entra aqui.
 import { Cnk, TOTAL } from '../engine/bits.ts';
-import { painel, PRIMOS, MOLDURA, type Hist } from './painel.ts';
+import { painel, PRIMOS, MOLDURA, nro, type Hist, type Numeros } from './painel.ts';
 
 export interface Info { rotulo: string; valor: string; nota?: string; tom?: 'bom' | 'atencao' }
 export interface GrupoInfo { titulo: string; itens: Info[] }
@@ -17,7 +17,7 @@ const umEm = (p: number) => (p > 0 ? `1 em ${Math.round(1 / p).toLocaleString('p
 const num = (x: number, d = 1) => x.toLocaleString('pt-BR', { maximumFractionDigits: d });
 const TODAS = Array.from({ length: 80 }, (_, i) => i + 1);
 
-export function analisar(hist: Hist, fixas: number[], variaveis: number[]): Analise {
+export function analisar(hist: Hist, fixas: number[], variaveis: number[], numeros?: Numeros): Analise {
   const n = fixas.length + variaveis.length, H = hist.length;
   const esc = [...fixas, ...variaveis].sort((a, b) => a - b), fora = TODAS.filter((d) => !esc.includes(d));
   const k = 5 - fixas.length, E = new Set(esc);
@@ -47,7 +47,7 @@ export function analisar(hist: Hist, fixas: number[], variaveis: number[]): Anal
     return { media: soma / (ate - de), melhor, fixasJuntas, peloMenos, qtd: ate - de };
   };
   const todo = faixa(0, H), ult100 = faixa(Math.max(0, H - 100), H);
-  const ultimaVez = (t: number) => { for (let i = H - 1; i >= 0; i--) if (dentro(i) >= t) return i + 1; return 0; };
+  const ultimaVez = (t: number) => { for (let i = H - 1; i >= 0; i--) if (dentro(i) >= t) return nro(numeros, i + 1); return 0; };
   const vezes = (f: ReturnType<typeof faixa>, t: number) => `${f.peloMenos(t).toLocaleString('pt-BR')} (${pct(f.peloMenos(t) / f.qtd)})`;
   const u5 = ultimaVez(5), u4 = ultimaVez(4);
   g.push({ titulo: `Se você tivesse jogado esta escolha em todos os ${H.toLocaleString('pt-BR')} concursos`, itens: [
@@ -71,7 +71,7 @@ export function analisar(hist: Hist, fixas: number[], variaveis: number[]): Anal
     { rotulo: 'Últimos 100: melhor concurso', valor: `${ult100.melhor} de 5 dentro` },
     ...(fixas.length ? [{ rotulo: 'Últimos 100: fixas saíram juntas', valor: `${ult100.fixasJuntas} vezes` }] : []),
     { rotulo: 'Últimos 10: sorteadas dentro, concurso a concurso', valor: ult10.join(' · ') },
-    { rotulo: `Último concurso (${H}): sorteadas dentro da escolha`, valor: `${dentro(H - 1)} de 5` },
+    { rotulo: `Último concurso (${nro(numeros, H)}): sorteadas dentro da escolha`, valor: `${dentro(H - 1)} de 5` },
   ] });
 
   // 4. perfil
@@ -116,5 +116,5 @@ export function analisar(hist: Hist, fixas: number[], variaveis: number[]): Anal
   let resto = MAX_INFOS;
   for (const gr of g) { gr.itens = gr.itens.slice(0, Math.max(0, resto)); resto -= gr.itens.length; }
   const grupos = g.filter((gr) => gr.itens.length);
-  return { concurso: H, dezenas: n, grupos, total: grupos.reduce((s, gr) => s + gr.itens.length, 0) };
+  return { concurso: nro(numeros, H), dezenas: n, grupos, total: grupos.reduce((s, gr) => s + gr.itens.length, 0) };
 }

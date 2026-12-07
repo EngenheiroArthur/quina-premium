@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { carregar, dezenas } from '../results/store.ts';
-import type { Resultado } from '../results/types.ts';
+import { regulares as soRegulares, type Resultado } from '../results/types.ts';
 import type { Premios } from '../results/premio.ts';
 import { parseClg, autoUpdate, type Filter, type AcertosBase } from '../filters/clg.ts';
 import { assignCodenames, publicView, slug, type Codenames, type PublicFilter } from '../filters/public.ts';
@@ -11,7 +11,17 @@ import { assignCodenames, publicView, slug, type Codenames, type PublicFilter } 
 export const LINHAS_AUTO = 0.975;
 
 export interface Contexto {
+  /** histórico completo como a CAIXA numera (inclui os especiais marcados) */
   resultados: Resultado[];
+  /** só os concursos regulares da Quina: é o que o app usa em tudo */
+  regulares: Resultado[];
+  /** número do concurso de cada posição de `hist` (hist[i] é o concurso numeros[i]) */
+  numeros: number[];
+  /** concurso -> resultado regular */
+  porNumero: Map<number, Resultado>;
+  /** concursos especiais guardados e ignorados pelo app */
+  especiais: number[];
+  /** dezenas dos concursos regulares, em ordem */
   hist: number[][];
   filtros: Filter[];
   codinomes: Codenames;
@@ -43,7 +53,11 @@ let cacheCobertura: { chave: string; publicos: PublicFilter[] } | null = null;
 export async function carregarContexto(dir: URL): Promise<Contexto> {
   const ler = async (f: string) => readFile(new URL(f, dir), 'utf8');
   const resultados = await carregar(fileURLToPath(new URL('resultados.json', dir)));
-  const hist = dezenas(resultados);
+  const regulares = soRegulares(resultados);
+  const hist = dezenas(regulares);
+  const numeros = regulares.map((r) => r.concurso);
+  const porNumero = new Map(regulares.map((r) => [r.concurso, r]));
+  const especiais = resultados.filter((r) => r.especial).map((r) => r.concurso);
   const clg = await ler('filtros.clg');
   const base = JSON.parse(await ler('acertos-base.json')) as AcertosBase;
   const filtros = parseClg(clg);
@@ -64,5 +78,5 @@ export async function carregarContexto(dir: URL): Promise<Contexto> {
   const convites = new Map(lista.filter((c) => c && typeof c.codigo === 'string').map((c) => [c.codigo.trim().toUpperCase(), c]));
   let premios: Premios = { porConcurso: {}, proximo: null };
   try { premios = JSON.parse(await ler('premios.json')); } catch { /* ainda não baixado */ }
-  return { resultados, hist, filtros, codinomes, gratis, porId, publicos, convites, premios };
+  return { resultados, regulares, numeros, porNumero, especiais, hist, filtros, codinomes, gratis, porId, publicos, convites, premios };
 }

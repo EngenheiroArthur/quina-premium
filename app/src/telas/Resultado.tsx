@@ -24,9 +24,9 @@ export function Resultado({ premium }: { premium: boolean }) {
       {r && (
         <div className="card">
           <div className="row" style={{ marginBottom: 12 }}>
-            <button className="btn alt peq" aria-label="Concurso anterior" disabled={r.concurso <= r.primeiro} onClick={() => ir(r.concurso - 1)}>‹</button>
+            <button className="btn alt peq" aria-label="Concurso anterior" disabled={r.concurso <= r.primeiro} onClick={() => ir(r.anterior ?? r.concurso - 1)}>‹</button>
             <span className="big">{r.concurso}</span><span className="aviso">{r.data || ''}</span>
-            <button className="btn alt peq" aria-label="Próximo concurso" disabled={r.concurso >= r.ultimo} onClick={() => ir(r.concurso + 1)}>›</button>
+            <button className="btn alt peq" aria-label="Próximo concurso" disabled={r.concurso >= r.ultimo} onClick={() => ir(r.seguinte ?? r.concurso + 1)}>›</button>
             {r.concurso !== r.ultimo && <button className="link" onClick={() => setPedido(undefined)}>Ir para o último</button>}
             <label className="aviso" style={{ marginLeft: 'auto' }}>Concurso <input className="num" type="number" inputMode="numeric" min={r.primeiro} max={r.ultimo} placeholder={String(r.ultimo)}
               onKeyDown={(e) => { if (e.key === 'Enter') ir(Number((e.target as HTMLInputElement).value)); }} onBlur={(e) => e.target.value && ir(Number(e.target.value))} /></label>
