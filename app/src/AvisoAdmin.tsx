@@ -23,7 +23,7 @@ export function AvisoAdmin({ sempre = false }: { sempre?: boolean }) {
   const e = s.esperando;
   return (
     <div className={`aviso-admin ${s.estado}`} role="status">
-      <b>{s.estado === 'em-dia' ? 'Resultados em dia' : s.estado === 'pendente' ? 'Resultado pendente' : 'Aguardando resultado'}</b>
+      <b>{s.estado === 'em-dia' ? 'Resultados em dia' : 'Resultado travado'}</b>
       <small> · só a administração vê</small>
       {s.estado === 'em-dia'
         ? <p>Último no app: {s.ultimoNoApp}.{e ? ` Próximo: concurso ${e.concurso}, sorteio em ${e.sorteio}.` : ''}</p>

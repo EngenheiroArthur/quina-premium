@@ -21,7 +21,7 @@ export function novoRegistro(anterior: RegistroBusca | null, pendentes: Array<{ 
 }
 
 export interface Situacao {
-  /** em-dia: nada a esperar ainda; aguardando: sorteio já passou e a CAIXA não publicou; pendente: a rotina achou um problema */
+  /** em-dia: nada a esperar ainda; aguardando: passou das 21h30 do dia do sorteio e a CAIXA não publicou; pendente: a rotina achou um problema */
   estado: 'em-dia' | 'aguardando' | 'pendente';
   ultimoNoApp: number;
   esperando?: { concurso: number; sorteio: string };
@@ -51,15 +51,14 @@ export function situacao(ultimoNoApp: number, proximo: Proximo | null, reg: Regi
     return { estado: 'pendente', ultimoNoApp, esperando: { concurso: reg.pendente.concurso, sorteio }, desde: reg.pendente.desde, motivo: motivoLegivel(reg.pendente.motivo), ultimaConsulta };
   }
   if (proximo && proximo.concurso > ultimoNoApp) {
-    // o vigia começa a buscar às 17h do dia do sorteio; o sorteio normal é às 20h
-    const inicio = dataBrasilia(proximo.data, 17);
-    if (inicio && agora >= inicio) {
-      const sorteio = dataBrasilia(proximo.data, 20)!;
-      const desde = (agora >= sorteio ? sorteio : inicio).toISOString();
-      const motivo = reg && reg.ultimoOficial !== null && reg.ultimoOficial < proximo.concurso && Date.parse(reg.ultimaConsulta) >= inicio.getTime()
+    // só conta como travado depois das 21h30 de Brasília (o sorteio é às 20h e a CAIXA costuma publicar em ~1 h);
+    // antes disso é a espera normal e o aviso não aparece
+    const sorteio = dataBrasilia(proximo.data, 20);
+    if (sorteio && agora.getTime() >= sorteio.getTime() + 90 * 60e3) {
+      const motivo = reg && reg.ultimoOficial !== null && reg.ultimoOficial < proximo.concurso && Date.parse(reg.ultimaConsulta) >= sorteio.getTime()
         ? `a CAIXA ainda não publicou o resultado (na última consulta o último publicado era o ${reg.ultimoOficial})`
         : 'o resultado ainda não foi buscado depois do horário do sorteio';
-      return { estado: 'aguardando', ultimoNoApp, esperando: { concurso: proximo.concurso, sorteio: proximo.data }, desde, motivo, ultimaConsulta };
+      return { estado: 'aguardando', ultimoNoApp, esperando: { concurso: proximo.concurso, sorteio: proximo.data }, desde: sorteio.toISOString(), motivo, ultimaConsulta };
     }
     return { estado: 'em-dia', ultimoNoApp, esperando: { concurso: proximo.concurso, sorteio: proximo.data }, motivo: 'o próximo sorteio ainda não aconteceu', ultimaConsulta };
   }
