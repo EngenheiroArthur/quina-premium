@@ -4,7 +4,7 @@ import { api, temLogin, type RespostaJogos, type Matriz } from '../api';
 import { Aviso, Mini, p2, TODAS, N, K, faixaPremio } from '../comum';
 import { sortear } from '../volante';
 import { Impressao } from './Impressao';
-import { EnviarCaixa } from './EnviarCaixa';
+import { EnviarCaixa, ehComputador } from './EnviarCaixa';
 import { FiltroCoroa } from './FiltroCoroa';
 import { AnaliseEscolha } from './AnaliseEscolha';
 
@@ -377,11 +377,11 @@ export function Jogos({ premium, irConta }: { premium: boolean; irConta: () => v
         </div>
       )}
       {res && lista.length > 0 && <div id="passo-imprimir"><Impressao jogos={lista} info={info} /></div>}
-      {res && lista.length > 0 && <div id="passo-carrinho"><EnviarCaixa jogos={lista} /></div>}
+      {res && lista.length > 0 && ehComputador() && <div id="passo-carrinho"><EnviarCaixa jogos={lista} /></div>}
       {res && lista.length > 0 && (
         <div className="card ferramentas">
           <h2 className="passo">Confira e ajuste seus jogos</h2>
-          <p className="aviso">Se você mudar os jogos aqui (Meus filtros), a lista, a impressão e o carrinho acima já usam os jogos novos.</p>
+          <p className="aviso">Se você mudar os jogos aqui (Meus filtros), a lista, a impressão{ehComputador() ? ' e o carrinho' : ''} acima já usam os jogos novos.</p>
           {escolha && <VerificarGarantia jogos={lista} escolhidas={[...escolha.fixas, ...escolha.variaveis].sort((a, b) => a - b)} fixas={escolha.fixas}
             usarCompleto={!res.truncado && !res.filtrado && res.jogos.length > lista.length ? () => { setSel(res.jogos); setQtd(''); } : undefined} />}
           {lista.length > 1 && <Equalizador jogos={lista} />}
@@ -419,7 +419,7 @@ function ProximoPasso({ copiar }: { copiar: () => Promise<void> }) {
       <small>O arquivo .txt fica no cartão de impressão, logo abaixo.</small>
       <div className="pp-botoes">
         <button className="pp imprimir" onClick={() => ir('passo-imprimir')}>🖨️ Imprimir nos volantes</button>
-        <button className="pp carrinho" onClick={() => ir('passo-carrinho')}>🛒 Enviar ao carrinho da CAIXA</button>
+        {ehComputador() && <button className="pp carrinho" onClick={() => ir('passo-carrinho')}>🛒 Enviar ao carrinho da CAIXA</button>}
         <button className="pp copiar" onClick={() => copiar().then(() => { setCopiou(true); setTimeout(() => setCopiou(false), 2500); }).catch(() => ir('passo-imprimir'))}>{copiou ? '✔️ Copiado!' : '📋 Copiar os jogos'}</button>
         <button className="pp guardar" onClick={() => ir('passo-guardar')}>💾 Guardar</button>
       </div>
