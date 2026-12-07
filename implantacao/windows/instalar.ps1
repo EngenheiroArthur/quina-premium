@@ -30,7 +30,7 @@ Register-ScheduledTask -TaskName 'QuinaPremium - Servidor' -Action $a1 -Trigger 
 
 $a2 = New-ScheduledTaskAction -Execute $ps -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$R\atualizar.ps1`""
 # a Quina sorteia de segunda a sábado às 20h
-$dias = 'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
+$dias = 'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'  # a CAIXA também sorteia em alguns domingos (ex.: 7179 em 06/12/2026)
 $gatilhos = @('21:30','22:30','23:30') | ForEach-Object { New-ScheduledTaskTrigger -Weekly -DaysOfWeek $dias -At $_ }
 $gatilhos += New-ScheduledTaskTrigger -Daily -At '09:00'
 Register-ScheduledTask -TaskName 'QuinaPremium - Atualizar resultados' -Action $a2 -Trigger $gatilhos -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable) -Force | Out-Null

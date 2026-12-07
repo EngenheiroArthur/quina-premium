@@ -103,6 +103,31 @@ test('atualizar: só aceita o concurso quando as duas fontes batem', async () =>
   assert.equal(rel.pendentes[0].concurso, 3);
 });
 
+test('atualizar: terceira fonte confirma quando a segunda está atrasada; divergência sempre bloqueia', async () => {
+  const r = (n: number, d: number[]): Resultado => ({ concurso: n, data: '06/12/2026', dezenas: d });
+  const fonte = (nome: string, m: Record<number, Resultado>, ult: number): Fonte => ({ nome, latest: async () => m[ult],
+    get: async (n) => { if (!m[n]) throw new Error('respondeu 404'); return m[n]; } });
+  const caixa = fonte('caixa', { 2: r(2, [16, 19, 20, 35, 68]), 3: r(3, [1, 2, 3, 4, 7]) }, 3);
+  // fonte2 atrasada (não tem 2 nem 3), fonte3 confirma o 2 e diverge no 3
+  const hist = [r(1, [1, 2, 3, 4, 5])];
+  const rel = await atualizar(hist, caixa, [fonte('f2', {}, 1), fonte('f3', { 2: r(2, [16, 19, 20, 35, 68]), 3: r(3, [1, 2, 3, 4, 8]) }, 3)]);
+  assert.deepEqual(rel.adicionados, [2]);
+  assert.equal(rel.confirmadoPor?.[2], 'f3');
+  assert.match(rel.pendentes[0].motivo, /divergência/);
+  // as duas conferências fora do ar: nada entra
+  const h2 = [r(1, [1, 2, 3, 4, 5])];
+  const rel2 = await atualizar(h2, caixa, [fonte('f2', {}, 1), fonte('f3', {}, 1)]);
+  assert.deepEqual(rel2.adicionados, []);
+  assert.match(rel2.pendentes[0].motivo, /indisponível/);
+});
+
+test('terceira fonte lê o formato da CAIXA (api.guidi)', async () => {
+  const { terceiraFonte } = await import('../src/results/fontes.ts');
+  const falso = (async (url: string) => new Response(JSON.stringify({ numero: 7179, dataApuracao: '06/12/2026', listaDezenas: ['16', '19', '20', '35', '68'] }), { status: url.endsWith('/7179') ? 200 : 404 })) as typeof fetch;
+  const r = await terceiraFonte(falso, 'https://x/quina').get(7179);
+  assert.deepEqual(r, { concurso: 7179, data: '06/12/2026', dezenas: [16, 19, 20, 35, 68] });
+});
+
 test('prêmio a partir da resposta da CAIXA', () => {
   const p = premioDe({ numero: 7177, dataApuracao: '03/12/2026', acumulado: true, dezenasSorteadasOrdemSorteio: ['50', '34', '49', '59', '71'], valorArrecadado: 6390180,
     listaRateioPremio: [{ faixa: 1, descricaoFaixa: '5 acertos', numeroDeGanhadores: 0, valorPremio: 0 }, { faixa: 2, descricaoFaixa: '4 acertos', numeroDeGanhadores: 13, valorPremio: 22601.33 }, { faixa: 3, descricaoFaixa: '3 acertos', numeroDeGanhadores: 1583, valorPremio: 176.76 }, { faixa: 4, descricaoFaixa: '2 acertos', numeroDeGanhadores: 45706, valorPremio: 6.12 }],

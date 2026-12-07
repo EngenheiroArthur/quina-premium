@@ -36,3 +36,17 @@ export function segundaFonte(f: Fetch = fetch, base = process.env.QUINA_FONTE2_U
   });
   return { nome: 'fonte2', latest: async () => conv(await getJson(f, `${base}/latest`)), get: async (n) => conv(await getJson(f, `${base}/${n}`)) };
 }
+
+/**
+ * Terceira fonte, usada só para conferir quando a segunda está fora do ar ou atrasada.
+ * api.guidi.dev.br: serviço público, em outro servidor, que guarda cópia dos resultados oficiais da CAIXA
+ * (mesmo formato da API da CAIXA). Endereço configurável por QUINA_FONTE3_URL.
+ */
+export function terceiraFonte(f: Fetch = fetch, base = process.env.QUINA_FONTE3_URL ?? 'https://api.guidi.dev.br/loteria/quina'): Fonte {
+  const conv = (j: any): Resultado => validar({
+    concurso: Number(j.numero),
+    data: String(j.dataApuracao ?? ''),
+    dezenas: (j.listaDezenas ?? j.dezenasSorteadasOrdemSorteio ?? []).map(Number),
+  });
+  return { nome: 'fonte3', latest: async () => conv(await getJson(f, `${base}/ultimo`)), get: async (n) => conv(await getJson(f, `${base}/${n}`)) };
+}
