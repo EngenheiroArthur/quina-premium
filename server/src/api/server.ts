@@ -16,6 +16,7 @@ import { preparar, gerar, ErroPedido, DESCRICAO, type PedidoJogos, type Resposta
 import { ContadorUso, ABAS } from './uso.ts';
 import { perguntar, EXEMPLOS } from '../studies/pergunta.ts';
 import { venceu, type Contexto } from './contexto.ts';
+import { situacao } from '../results/situacao.ts';
 import { ipDe, Limitador, LIMITES_PADRAO, type Limites } from './limites.ts';
 
 export interface Config {
@@ -185,6 +186,11 @@ export function criarApi(ctx: () => Contexto, assinaturas: Assinaturas, cfg: Con
       case 'GET /v1/uso': {
         if (!ehAdmin(usuario(req, true))) throw new ErroHttp(403, 'só para a administração');
         return responder(res, 200, uso.resumo());
+      }
+      case 'GET /v1/admin/situacao': {
+        // aviso da busca de resultados: só a administração vê; clientes recebem 403 e o app não mostra nada
+        if (!ehAdmin(usuario(req, true))) throw new ErroHttp(403, 'só para a administração');
+        return responder(res, 200, situacao(c.resultados.at(-1)!.concurso, c.premios.proximo, c.busca));
       }
       case 'GET /v1/conta': {
         const u = usuario(req, true)!;

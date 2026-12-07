@@ -8,6 +8,7 @@ import { carregar, salvar } from '../results/store.ts';
 import { caixa, segundaFonte, terceiraFonte, getJson } from '../results/fontes.ts';
 import { premioDe, paraLinha, type Premios } from '../results/premio.ts';
 import { atualizar } from '../results/atualizar.ts';
+import { novoRegistro, type RegistroBusca } from '../results/situacao.ts';
 
 const URL_CAIXA = 'https://servicebus2.caixa.gov.br/portaldeloterias/api/quina';
 const path = process.argv[2] ?? fileURLToPath(new URL('../../data/resultados.json', import.meta.url));
@@ -32,5 +33,14 @@ for (const n of new Set([...faltando, ultimo])) {
   } catch (e) { premio[n] = 'erro: ' + (e as Error).message; }
 }
 await writeFile(arq + '.tmp', JSON.stringify(premios)); await rename(arq + '.tmp', arq);
+
+// situação da busca (aviso que só a administração vê no app): qual concurso está pendente, desde quando e por quê
+const arqSit = join(dirname(path), 'situacao-resultados.json');
+let anterior: RegistroBusca | null = null;
+try { anterior = JSON.parse(await readFile(arqSit, 'utf8')); } catch { /* primeiro uso */ }
+try {
+  const reg = novoRegistro(anterior, rel.pendentes, rel.ultimoOficial, new Date());
+  await writeFile(arqSit + '.tmp', JSON.stringify(reg)); await rename(arqSit + '.tmp', arqSit);
+} catch { /* só informativo */ }
 console.log(JSON.stringify({ historico: hist.length, ...rel, premio }));
 if (rel.pendentes.length) process.exitCode = 2;

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { carregar, dezenas } from '../results/store.ts';
 import type { Resultado } from '../results/types.ts';
 import type { Premios } from '../results/premio.ts';
+import type { RegistroBusca } from '../results/situacao.ts';
 import { parseClg, autoUpdate, type Filter, type AcertosBase } from '../filters/clg.ts';
 import { assignCodenames, publicView, slug, type Codenames, type PublicFilter } from '../filters/public.ts';
 
@@ -23,6 +24,8 @@ export interface Contexto {
   /** códigos de convite da versão de teste: código -> dados */
   convites: Map<string, Convite>;
   premios: Premios;
+  /** última rodada da rotina de resultados (para o aviso da administração) */
+  busca: RegistroBusca | null;
 }
 
 export interface Convite {
@@ -64,5 +67,7 @@ export async function carregarContexto(dir: URL): Promise<Contexto> {
   const convites = new Map(lista.filter((c) => c && typeof c.codigo === 'string').map((c) => [c.codigo.trim().toUpperCase(), c]));
   let premios: Premios = { porConcurso: {}, proximo: null };
   try { premios = JSON.parse(await ler('premios.json')); } catch { /* ainda não baixado */ }
-  return { resultados, hist, filtros, codinomes, gratis, porId, publicos, convites, premios };
+  let busca: RegistroBusca | null = null;
+  try { busca = JSON.parse(await ler('situacao-resultados.json')); } catch { /* rotina ainda não rodou */ }
+  return { resultados, hist, filtros, codinomes, gratis, porId, publicos, convites, premios, busca };
 }

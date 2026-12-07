@@ -22,6 +22,8 @@ export interface Geral {
   quentes: { dezena: number; vezes: number }[]; frias: { dezena: number; vezes: number }[]; seguidas: { dezena: number; seguidas: number }[];
 }
 export interface RespostaPergunta { entendi: string; janela: number; itens: { dezenas: number[]; vezes: number; atraso: number; texto: string }[]; dezenas: number[]; avisos: string[]; exemplos: string[] }
+/** Aviso da busca de resultados: só a administração recebe (os clientes recebem 403). */
+export interface SituacaoBusca { estado: 'em-dia' | 'aguardando' | 'pendente'; ultimoNoApp: number; esperando?: { concurso: number; sorteio: string }; desde?: string; motivo: string; ultimaConsulta?: string }
 export interface ResumoUso { hoje: string; dias: { dia: string; pessoas: number; comCodigo: number; aberturas: number }[]; abas: { aba: string; vezes: number }[]; pessoas7: number; pessoas30: number }
 export interface Consulta { dezenas: number[]; concursos: number; vezes: number; esperado: number; ultimos: { janela: number; vezes: number }[]; atraso: number; maiorAtraso: number; intervaloMedio: number | null; ultimoConcurso: number | null }
 export interface Filtro { id: string; nome: string; cobertura: number | null; janela: number; ultimoPassou: boolean | null; liberado: boolean }
@@ -69,6 +71,7 @@ const local = {
   pergunta: (texto: string) => leve<RespostaPergunta>('pergunta', texto),
   uso: (_visitante: string, _aba: string) => Promise.resolve({ ok: true }),
   resumoUso: () => Promise.reject<ResumoUso>(new Error('só no servidor')),
+  situacaoBusca: () => Promise.reject<SituacaoBusca>(new Error('só no servidor')),
   historico: (ultimos: number) => leve<Sorteio[]>('historico', ultimos),
   consulta: (dezenas: number[]) => leve<Consulta>('consulta', dezenas),
   estudos: (janela: number | 'todos' = 50) => leve<Painel>('estudos', janela),
@@ -87,6 +90,7 @@ const servidor: typeof local = {
   pergunta: (texto) => req('POST', '/v1/pergunta', { texto }),
   uso: (visitante, aba) => req('POST', '/v1/uso', { visitante, aba }),
   resumoUso: () => req('GET', '/v1/uso'),
+  situacaoBusca: () => req('GET', '/v1/admin/situacao'),
   historico: (ultimos) => req('GET', `/v1/historico?ultimos=${ultimos}`),
   consulta: (dezenas) => req('POST', '/v1/consulta', { dezenas }),
   estudos: (janela = 50) => req('GET', `/v1/estudos?janela=${janela}`),
