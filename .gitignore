@@ -3,3 +3,4 @@ node_modules/
 server/data/matrizes/
 app/node_modules/
 app/dist/
+extensao/*.zip

@@ -13,6 +13,7 @@ App de estudos e geração de jogos da Quina da Lotérica Nova Tanabi, na mesma 
 - Nunca prometer ganho. Filtros reduzem jogos, não mudam a chance de cada jogo (1 em 24.040.016).
 - A lógica dos filtros fica no servidor; o assinante vê só o nome codificado e a margem de cobertura.
 - Sem marca "Quina"/"CAIXA" no nome ou ícone; o app não é oficial.
+| `extensao/` | Extensão do Chrome/Edge que coloca os jogos no carrinho da Quina no site Loterias Online da CAIXA (ver `extensao/README.md`). |
 | `planilha/` | Gerador da planilha de estudo (Cálculo Acerto, filtros, backtest, resultados, dezenas). |
 
 ## Como rodar
