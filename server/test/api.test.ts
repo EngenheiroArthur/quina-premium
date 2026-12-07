@@ -59,6 +59,15 @@ test('código errado não entra; conta mostra o plano', async () => {
   assert.equal((await call('GET', '/v1/conta', undefined, gratis)).json.premium, false);
 });
 
+test('aviso da busca de resultados: só a administração vê', async () => {
+  assert.equal((await call('GET', '/v1/admin/situacao', undefined, gratis)).status, 403);
+  assert.equal((await call('GET', '/v1/admin/situacao')).status, 401);
+  const r = await call('GET', '/v1/admin/situacao', undefined, premium);
+  assert.equal(r.status, 200);
+  assert.ok(['em-dia', 'aguardando', 'pendente'].includes(r.json.estado));
+  assert.equal(r.json.ultimoNoApp, ctx.resultados.at(-1)!.concurso);
+});
+
 test('filtros: só codinome e cobertura, nunca o nome real', async () => {
   const f = (await call('GET', '/v1/filtros', undefined, gratis)).json;
   assert.ok(f.length > 50);

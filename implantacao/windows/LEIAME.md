@@ -33,3 +33,7 @@ A tarefa "QuinaPremium - Vigiar servidor" roda a cada 10 minutos:
 - religa o servidor se ele não responder.
 
 Os logs ficam em `logs\`: `tunel-reinicios.log` (link), `vigia.log`, `iniciar.log` e `ligar-com-windows.log`.
+
+## Aviso da busca de resultados (só a administração vê)
+A cada rodada, a rotina de resultados grava `dados\situacao-resultados.json` (última busca, último concurso publicado pela CAIXA e, se houver, o concurso pendente com o motivo e desde quando).
+Quem entra com o código de administração vê no topo do app um aviso quando um resultado está atrasado ou pendente, e na tela Conta a situação sempre. Os clientes não veem nada (o servidor responde 403 para eles em `/v1/admin/situacao`).

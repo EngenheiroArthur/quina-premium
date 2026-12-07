@@ -19,7 +19,7 @@ await assinaturas.carregar();
 
 // recarrega o histórico assim que a rotina de resultados grava resultados.json ou premios.json
 // (confere a cada 30 s; a Estatística fica pronta com o concurso novo em até meio minuto) e, por garantia, a cada 10 minutos
-const marca = async () => (await Promise.all(['resultados.json', 'premios.json'].map((f) => stat(new URL(f, dir)).then((s) => s.mtimeMs, () => 0)))).join('|');
+const marca = async () => (await Promise.all(['resultados.json', 'premios.json', 'situacao-resultados.json'].map((f) => stat(new URL(f, dir)).then((s) => s.mtimeMs, () => 0)))).join('|');
 let ultimaMarca = await marca();
 let recarregando = false;
 const recarregar = async (forcar: boolean) => {

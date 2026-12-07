@@ -1,3 +1,4 @@
+import { AvisoAdmin } from '../AvisoAdmin';
 import { TermoTexto } from './Termo';
 import { useEffect, useState } from 'react';
 import { api, definirToken, temLogin, MODO_TESTE, type ResumoUso } from '../api';
@@ -42,6 +43,7 @@ export function Conta({ premium }: { premium: boolean }) {
           </>
         )}
       </div>
+      <AvisoAdmin sempre />
       {uso && <AcessosApp uso={uso} />}
       <div className="card ajuda">
         <h3 style={{ marginTop: 0 }}>Ajuda</h3>
