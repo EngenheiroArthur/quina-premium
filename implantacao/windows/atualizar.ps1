@@ -1,4 +1,4 @@
-# Busca concursos novos (Caixa + segunda fonte). Agendado de segunda a sábado à noite.
+# Busca concursos novos (Caixa, conferidos pela segunda ou terceira fonte). Agendado todas as noites.
 $raiz = Split-Path -Parent $MyInvocation.MyCommand.Path
 $data = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $saida = & node "$raiz\servidor\src\jobs\update.ts" "$raiz\dados\resultados.json" 2>&1

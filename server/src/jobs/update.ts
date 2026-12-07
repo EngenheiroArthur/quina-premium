@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { carregar, salvar } from '../results/store.ts';
-import { caixa, segundaFonte, getJson } from '../results/fontes.ts';
+import { caixa, segundaFonte, terceiraFonte, getJson } from '../results/fontes.ts';
 import { premioDe, paraLinha, type Premios } from '../results/premio.ts';
 import { atualizar } from '../results/atualizar.ts';
 
 const URL_CAIXA = 'https://servicebus2.caixa.gov.br/portaldeloterias/api/quina';
 const path = process.argv[2] ?? fileURLToPath(new URL('../../data/resultados.json', import.meta.url));
 const hist = await carregar(path);
-const rel = await atualizar(hist, caixa(), segundaFonte());
+const rel = await atualizar(hist, caixa(), [segundaFonte(), terceiraFonte()]);
 if (rel.adicionados.length) await salvar(path, hist);
 
 // prêmios (rateio, acumulou, ganhadores) de cada concurso novo e a estimativa do próximo.
