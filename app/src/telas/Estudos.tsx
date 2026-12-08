@@ -22,13 +22,16 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
   const setJanela = (j: number | 'todos') => { if (!premium && j !== GRATIS) { setAvisoPremium(true); return; } setAvisoPremium(false); setJanelaBase(j); };
   useEffect(() => { if (premium) setJanelaBase((j) => (j === GRATIS ? 50 : j)); }, [premium]);
   const [erro, setErro] = useState('');
-  // as dezenas tocadas aqui são as mesmas do "Faça seu jogo": entram lá como variáveis, e o limite é o tamanho do jogo escolhido lá
+  // as dezenas tocadas aqui são as mesmas do "Faça seu jogo": entram lá como variáveis. Aqui a escolha é livre (sem limite);
+  // se passar do tamanho de jogo travado lá, o "Dezenas no jogo" acompanha. Fixar continua só no Faça seu jogo.
   const [jogo] = useState(lerJogoAtual);
   const [cartao, setCartao] = useState<EstadoDz[]>(() => (jogo?.cartao?.length === N ? jogo.cartao : Array(N).fill(0)));
   const sel = cartao.flatMap((e, i) => (e ? [i + 1] : []));
-  const limite = jogo?.meta?.total ?? Math.max(K, sel.length);
-  const [avisoLimite, setAvisoLimite] = useState('');
-  const mudarCartao = (c: EstadoDz[]) => { setCartao(c); salvarJogoAtual({ cartao: c }); };
+  const mudarCartao = (c: EstadoDz[]) => {
+    setCartao(c);
+    const marcadas = c.filter(Boolean).length, meta = lerJogoAtual()?.meta;
+    salvarJogoAtual(meta && marcadas > meta.total ? { cartao: c, meta: { ...meta, total: Math.min(N, marcadas) } } : { cartao: c });
+  };
   const setSel = (ds: number[]) => mudarCartao(cartao.map((e, i) => (ds.includes(i + 1) ? (e || 2) : 0)));
   const selChave = sel.join();
   const [comp, setComp] = useState<Consulta | null>(null);
@@ -39,14 +42,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
     api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => setErro(e.message));
     return () => { vivo = false; };
   }, [selChave]);
-  const alternar = (d: number) => {
-    if (sel.includes(d)) { setAvisoLimite(''); setSel(sel.filter((x) => x !== d)); return; }
-    if (sel.length >= limite) {
-      setAvisoLimite(jogo?.meta ? `Você escolheu jogar com ${limite} dezenas no Faça seu jogo. Desmarque uma para marcar outra, ou aumente "Dezenas no jogo" lá.` : `Já são ${limite} dezenas. Para escolher mais, aumente "Dezenas no jogo" no Faça seu jogo.`);
-      return;
-    }
-    setAvisoLimite(''); setSel([...sel, d]);
-  };
+  const alternar = (d: number) => setSel(sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d]);
   if (erro) return <p className="erro">{erro}</p>;
   if (!p) return <p className="sub">Carregando…</p>;
   return (
@@ -77,13 +73,12 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
           <>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="row" style={{ gap: 6 }}><b>{NOMES[sel.length] ?? `${sel.length} dezenas`}</b><Mini nums={sel} on={sel} /></span>
-              <button className="btn alt peq" onClick={() => { setAvisoLimite(''); setSel([]); }}>Limpar</button>
+              <button className="btn alt peq" onClick={() => setSel([])}>Limpar</button>
             </div>
             <div className="row leva-jogo">
-              <small className="aviso">{sel.length} de {limite} dezenas do seu jogo. Elas já ficam marcadas no Faça seu jogo.</small>
+              <small className="aviso">{sel.length} {sel.length === 1 ? 'dezena escolhida' : 'dezenas escolhidas'}. Elas já ficam marcadas no Faça seu jogo, onde você escolhe quais fixar.</small>
               <button className="btn peq" onClick={irJogos}>Montar o jogo com estas dezenas</button>
             </div>
-            {avisoLimite && <p className="aviso premium-aviso" role="status">{avisoLimite}</p>}
             {sel.length > K && <small className="aviso">Com mais de {K} dezenas não dá para saírem todas juntas (a Quina sorteia {K}). Para ver quantas vezes saíram juntas, marque até {K}.</small>}
             {comp && comp.dezenas.join() === sel.join() && (
               <>
@@ -99,7 +94,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
                     );
                   })}
                 </div>
-                <small className="aviso">{comp.atraso === 0 ? `Saíram juntas no último concurso (${comp.ultimoConcurso}).` : `Estão há ${comp.atraso} ${comp.atraso === 1 ? 'concurso' : 'concursos'} sem sair juntas · maior atraso da história: ${comp.maiorAtraso}.`}</small>
+                <small className="aviso">{comp.vezes === 0 ? `${sel.length === 1 ? 'Nunca saiu' : 'Nunca saíram juntas'} em ${comp.concursos.toLocaleString('pt-BR')} concursos (toda a história).` : comp.atraso === 0 ? `Saíram juntas no último concurso (${comp.ultimoConcurso}).` : `Estão há ${comp.atraso} ${comp.atraso === 1 ? 'concurso' : 'concursos'} sem sair juntas · maior atraso da história: ${comp.maiorAtraso}.`}</small>
               </>
             )}
           </>
