@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, type Consulta, type Painel } from '../api';
 import { Mini, p2, N, K } from '../comum';
 import { lerJogoAtual, salvarJogoAtual, type EstadoDz } from '../jogoAtual';
@@ -35,6 +35,19 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
   const setSel = (ds: number[]) => mudarCartao(cartao.map((e, i) => (ds.includes(i + 1) ? (e || 2) : 0)));
   const selChave = sel.join();
   const [comp, setComp] = useState<Consulta | null>(null);
+  // No celular o quadro "Saíram juntas?" fica acima do volante e muda de altura a cada toque (e de novo quando a consulta chega).
+  // O iPhone (Safari) não segura a rolagem sozinho, então a tela pulava. Aqui a dezena tocada fica parada no mesmo lugar da tela.
+  const ancora = useRef<{ el: HTMLElement; topo: number } | null>(null);
+  const comparar = useRef<HTMLDivElement>(null);
+  const segurar = () => { const a = ancora.current; if (!a || !a.el.isConnected) return; const d = a.el.getBoundingClientRect().top - a.topo; if (Math.abs(d) >= 1) window.scrollBy(0, d); };
+  useLayoutEffect(segurar);
+  useEffect(() => {
+    const el = comparar.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(segurar); ro.observe(el);
+    const soltar = () => { ancora.current = null; };
+    addEventListener('touchmove', soltar, { passive: true }); addEventListener('wheel', soltar, { passive: true });
+    return () => { ro.disconnect(); removeEventListener('touchmove', soltar); removeEventListener('wheel', soltar); };
+  }, [!!p]);
   useEffect(() => { api.estudos(janela).then(setP).catch((e) => setErro(e.message)); }, [janela]);
   useEffect(() => {
     if (!sel.length || sel.length > K) { setComp(null); return; }
@@ -42,7 +55,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
     api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => setErro(e.message));
     return () => { vivo = false; };
   }, [selChave]);
-  const alternar = (d: number) => setSel(sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d]);
+  const alternar = (d: number, el?: HTMLElement) => { if (el) ancora.current = { el, topo: el.getBoundingClientRect().top }; setSel(sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d]); };
   if (erro) return <p className="erro">{erro}</p>;
   if (!p) return <p className="sub">Carregando…</p>;
   return (
@@ -65,7 +78,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
         <span className="aviso">concursos</span>
       </div>
       {avisoPremium && <p className="aviso premium-aviso">🔒 Ver os últimos 20, 30, 50, 100, 200 ou todos os concursos é do Premium. <button className="btn peq" onClick={irConta}>Ver o Premium</button></p>}
-      <div className="comparar card">
+      <div className="comparar card" ref={comparar}>
         {!sel.length ? (
           <p className="aviso" style={{ margin: 0 }}><b>Saíram juntas?</b> Toque em duas ou mais dezenas do quadro (por exemplo 10 e 53) e veja quantas vezes elas saíram no mesmo sorteio nos últimos 10, 20, 50 concursos e em toda a história. As dezenas que você tocar também ficam marcadas no Faça seu jogo.
             Cores: {LEGENDA}.</p>
@@ -73,7 +86,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
           <>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="row" style={{ gap: 6 }}><b>{NOMES[sel.length] ?? `${sel.length} dezenas`}</b><Mini nums={sel} on={sel} /></span>
-              <button className="btn alt peq" onClick={() => setSel([])}>Limpar</button>
+              <button className="btn alt peq" onClick={() => { ancora.current = null; setSel([]); }}>Limpar</button>
             </div>
             <div className="row leva-jogo">
               <small className="aviso">{sel.length} {sel.length === 1 ? 'dezena escolhida' : 'dezenas escolhidas'}. Elas já ficam marcadas no Faça seu jogo, onde você escolhe quais fixar.</small>
@@ -105,7 +118,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
         <div className="volante-cab"><b>Quina</b><small>presença nos últimos {p.janela === p.concurso ? 'todos os' : p.janela} jogos</small></div>
         <div className="volante-grid">
         {[...p.dezenas].sort((a, b) => a.dezena - b.dezena).map((d) => (
-          <button key={d.dezena} className={`dz ${faixa((100 * d.recentes) / p.janela)} ${sel.includes(d.dezena) ? 'sel' : ''}`} aria-pressed={sel.includes(d.dezena)} onClick={() => alternar(d.dezena)}>
+          <button key={d.dezena} className={`dz ${faixa((100 * d.recentes) / p.janela)} ${sel.includes(d.dezena) ? 'sel' : ''}`} aria-pressed={sel.includes(d.dezena)} onClick={(e) => alternar(d.dezena, e.currentTarget)}>
             <strong>{p2(d.dezena)}</strong>
             {d.faltaNoCiclo && !p.ciclo.fechouAgora && <span className="tag c">C</span>}
             {d.faltaNoCicloAusentes && !p.cicloAusentes.fechouAgora && <span className="tag a">A</span>}
