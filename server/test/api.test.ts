@@ -137,6 +137,18 @@ test('atualizar: terceira fonte confirma quando a segunda está atrasada; diverg
   assert.match(rel2.pendentes[0].motivo, /indisponível/);
 });
 
+test('atualizar: acha o concurso novo pelo número quando o "último" da CAIXA está atrasado', async () => {
+  const r = (n: number, d: number[]): Resultado => ({ concurso: n, data: '07/12/2026', dezenas: d });
+  const m = { 2: r(2, [16, 19, 20, 35, 68]), 3: r(3, [15, 23, 29, 30, 74]) };
+  const caixa: Fonte = { nome: 'caixa', latest: async () => m[2], get: async (n) => { const x = (m as any)[n]; if (!x) throw new Error('respondeu 404'); return x; } };
+  const conf: Fonte = { nome: 'f3', latest: async () => m[3], get: caixa.get };
+  const hist = [r(1, [1, 2, 3, 4, 5])];
+  const rel = await atualizar(hist, caixa, [conf]);
+  assert.deepEqual(rel.adicionados, [2, 3]);
+  assert.equal(rel.ultimoOficial, 3);
+  assert.equal(hist.at(-1)!.concurso, 3);
+});
+
 test('terceira fonte lê o formato da CAIXA (api.guidi)', async () => {
   const { terceiraFonte } = await import('../src/results/fontes.ts');
   const falso = (async (url: string) => new Response(JSON.stringify({ numero: 7179, dataApuracao: '06/12/2026', listaDezenas: ['16', '19', '20', '35', '68'] }), { status: url.endsWith('/7179') ? 200 : 404 })) as typeof fetch;
