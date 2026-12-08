@@ -59,6 +59,13 @@ test('código errado não entra; conta mostra o plano', async () => {
   assert.equal((await call('GET', '/v1/conta', undefined, gratis)).json.premium, false);
 });
 
+test('aviso para os clientes: público e sem motivo', async () => {
+  const r = await call('GET', '/v1/aviso');
+  assert.equal(r.status, 200);
+  assert.equal(typeof r.json.aguardando, 'boolean');
+  assert.equal(r.json.motivo, undefined);
+});
+
 test('aviso da busca de resultados: só a administração vê', async () => {
   assert.equal((await call('GET', '/v1/admin/situacao', undefined, gratis)).status, 403);
   assert.equal((await call('GET', '/v1/admin/situacao')).status, 401);

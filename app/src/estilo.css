@@ -354,3 +354,4 @@ html{background:var(--bg)}
 .nao-oficial{margin-top:8px;padding:10px;border:2px dashed #e0a030;border-radius:12px}
 .selo-nao-oficial{display:inline-block;background:#e0a030;color:#1a1a1a;border-radius:8px;padding:2px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
 @media (max-width:520px){.conf-contas{grid-template-columns:1fr}}
+.aviso-cliente{margin:10px 0 14px;border:1px solid var(--g);border-radius:12px;padding:10px 14px;background:rgba(245,196,61,.08)}.aviso-cliente p{margin:6px 0 0;font-size:14px}

@@ -125,6 +125,12 @@ export function criarApi(ctx: () => Contexto, assinaturas: Assinaturas, cfg: Con
         return res.end();
       case 'GET /v1/saude':
         return responder(res, 200, { ok: true, ultimoConcurso: ultimo.concurso });
+      case 'GET /v1/aviso': {
+        // aviso calmo para os clientes no Painel: só diz que o resultado oficial está sendo aguardado,
+        // sem motivo nem detalhes (esses ficam na faixa da administração). Mesma condição da faixa.
+        const s = situacao(ultimo.concurso, c.premios.proximo, c.busca);
+        return responder(res, 200, s.estado === 'em-dia' || !s.esperando ? { aguardando: false } : { aguardando: true, concurso: s.esperando.concurso, sorteio: s.esperando.sorteio });
+      }
       case 'GET /v1/resultados/ultimo':
         return responder(res, 200, ultimo);
       case 'GET /v1/resultados': {
