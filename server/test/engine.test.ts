@@ -115,3 +115,19 @@ test('bolão: fechamento e depois filtros', () => {
   assert.equal(quina.fechamento, Cnk(18, 5));
   assert.ok(quadra.fechamento < quina.fechamento && quadra.total <= quadra.fechamento);
 });
+
+test('ACERTO 5: nenhum jogo igual a uma quina já sorteada passa no corte', () => {
+  const f = parseClg(clgDados);
+  const a5 = f.find((x) => x.name === 'ACERTO 5');
+  assert.ok(a5 && a5.kind === 'ac' && a5.k === 5);
+  autoUpdate(f, R, base);
+  assert.deepEqual([a5.min, a5.max], [0, 0]);
+  const C = compile(f.filter((x) => x.name === 'ACERTO 5'), R);
+  const repete = [...R[R.length - 1]].sort((a, b) => a - b), m = toMask(repete);
+  assert.equal(falhas(C, repete, m.lo, m.mi, m.hi, 0), 1);
+  // um jogo que nunca saiu passa
+  let novo: number[] = [];
+  for (let a = 1; !novo.length; a++) { const j = [a, a + 11, a + 23, a + 37, a + 42]; if (!R.some((s) => j.every((d) => s.includes(d)))) novo = j; }
+  const k = toMask(novo);
+  assert.equal(falhas(C, novo, k.lo, k.mi, k.hi, 0), 0);
+});
