@@ -5,6 +5,7 @@ import { csnOf, stats, toMask, toNums, TOTAL, Cnk, inter } from '../src/engine/b
 import { run, falhas, contarAcertos, indexar, SEM_FILTROS } from '../src/engine/generate.ts';
 import { parseClg, autoUpdate, compile, toClg, dezenasDinamicas, maxPorTamanho } from '../src/filters/clg.ts';
 import { backtest } from '../src/studies/backtest.ts';
+import { LINHAS_AUTO } from '../src/api/contexto.ts';
 
 const url = (p: string) => new URL(p, import.meta.url);
 const R: number[][] = JSON.parse(readFileSync(url('../data/resultados.json'), 'utf8')).map((r: any) => r.dezenas);
@@ -82,11 +83,20 @@ test('L00 a L04 dividem as 80 dezenas pelas vezes nos últimos 10', () => {
   }
 });
 
-test('faixa automática das linhas pelo tamanho (97,5%)', () => {
-  for (const n of [1, 5, 10, 20, 40, 60]) { const m = maxPorTamanho(n, 0.975); assert.ok(m >= 1 && m <= 5, `${n}: ${m}`); }
-  const f = parseClg(clgDados); autoUpdate(f, R, base, { linhasAuto: 0.975 });
+test('faixa automática das linhas pelo tamanho (95%)', () => {
+  for (const n of [1, 5, 10, 20, 40, 60]) { const m = maxPorTamanho(n, LINHAS_AUTO); assert.ok(m >= 1 && m <= 5, `${n}: ${m}`); }
+  const f = parseClg(clgDados); autoUpdate(f, R, base, { linhasAuto: LINHAS_AUTO });
   const l = (nome: string) => f.find((x) => x.name === nome)!;
-  for (const nome of ['L01', 'L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, 0.975));
+  for (const nome of ['L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, LINHAS_AUTO));
+});
+
+test('filtros da Quina (12/12/2026): sem os que não cortavam nada, com LINHAS 1 a 8 e ACERTO 0 a 5', () => {
+  const nomes = parseClg(clgDados).map((x) => x.name);
+  for (const fora of ['Q1', 'Q20', 'QUADRANTE 1', 'MOLDURA QUADRANTE 1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'MEDIA ZERO', 'L01', 'ARTHUR 02', 'ARTHUR 30']) assert.ok(!nomes.includes(fora), fora);
+  for (let i = 1; i <= 8; i++) assert.ok(nomes.includes(`LINHAS ${i}`), `LINHAS ${i}`);
+  for (let k = 0; k <= 5; k++) assert.ok(nomes.includes(`ACERTO ${k}`), `ACERTO ${k}`);
+  const gratis: string[] = JSON.parse(readFileSync(url('../data/plano-gratis.json'), 'utf8'));
+  assert.ok(gratis.every((g) => nomes.includes(g)), 'plano grátis só com filtros que existem');
 });
 
 import { matrizCobertura, matrizRapida, confereCobertura, fechar } from '../src/engine/fechamento.ts';

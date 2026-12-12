@@ -8,8 +8,8 @@ import type { RegistroBusca } from '../results/situacao.ts';
 import { parseClg, autoUpdate, type Filter, type AcertosBase } from '../filters/clg.ts';
 import { assignCodenames, publicView, slug, type Codenames, type PublicFilter } from '../filters/public.ts';
 
-/** faixa automática nas linhas (L01–L04) e no ciclo, pela chance de cada tamanho de grupo */
-export const LINHAS_AUTO = 0.975;
+/** faixa automática nas linhas (L01–L04) e no ciclo, pela chance de cada tamanho de grupo (95%, decidido com o Antonio em 12/12/2026) */
+export const LINHAS_AUTO = 0.95;
 
 export interface Contexto {
   resultados: Resultado[];
