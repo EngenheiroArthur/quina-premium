@@ -77,7 +77,7 @@ test('aviso da busca de resultados: só a administração vê', async () => {
 
 test('filtros: só codinome e cobertura, nunca o nome real', async () => {
   const f = (await call('GET', '/v1/filtros', undefined, gratis)).json;
-  assert.ok(f.length > 50);
+  assert.equal(f.length, 47);
   const texto = JSON.stringify(f);
   for (const nome of ['ARTHUR', 'ACERTO', 'CICLO', 'MEDIA', 'LINHAS']) assert.ok(!texto.includes(nome), nome);
   assert.equal(f.filter((x: any) => x.liberado).length, 16);

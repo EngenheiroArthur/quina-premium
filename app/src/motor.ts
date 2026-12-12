@@ -15,7 +15,7 @@ export interface Dados { resultados: Linha[]; clg: string; base: AcertosBase; pr
 
 let D: Dados, H: Hist = [], porConcurso = new Map<number, Linha>();
 let filtros: Filter[] = [], nomes: Codenames = {}, porId = new Map<string, string>();
-const LINHAS_AUTO = 0.975;
+const LINHAS_AUTO = 0.95;
 
 export function iniciar(d: Dados) {
   D = d;
