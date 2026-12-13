@@ -21,7 +21,7 @@ export function novoRegistro(anterior: RegistroBusca | null, pendentes: Array<{ 
 }
 
 export interface Situacao {
-  /** em-dia: nada a esperar ainda; aguardando: passou das 21h30 do dia do sorteio e a CAIXA não publicou; pendente: a rotina achou um problema */
+  /** em-dia: nada a esperar ainda; aguardando: passou 1h30 do sorteio (seg-sáb 22h30, domingo 12h30) e a CAIXA não publicou; pendente: a rotina achou um problema */
   estado: 'em-dia' | 'aguardando' | 'pendente';
   ultimoNoApp: number;
   esperando?: { concurso: number; sorteio: string };
@@ -38,6 +38,17 @@ export function dataBrasilia(ddmmaaaa: string, hora: number): Date | null {
   return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], hora + 3));
 }
 
+/**
+ * Hora do sorteio (Brasília) no dia marcado pela CAIXA: segunda a sábado às 21h, domingo às 11h,
+ * 24/12 antecipado para as 17h. Mesma regra do vigiar.ps1.
+ */
+export function horaSorteio(ddmmaaaa: string): number {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(ddmmaaaa.trim());
+  if (!m) return 21;
+  if (+m[1] === 24 && +m[2] === 12) return 17;
+  return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])).getUTCDay() === 0 ? 11 : 21;
+}
+
 const motivoLegivel = (m: string) =>
   m.startsWith('divergência') ? `as fontes não bateram (bloqueado por segurança): ${m.slice(13).trim()}`
   : m.startsWith('conferência indisponível') ? `a CAIXA publicou, mas nenhuma fonte de conferência confirmou ainda (${m.slice(26).trim()})`
@@ -51,9 +62,9 @@ export function situacao(ultimoNoApp: number, proximo: Proximo | null, reg: Regi
     return { estado: 'pendente', ultimoNoApp, esperando: { concurso: reg.pendente.concurso, sorteio }, desde: reg.pendente.desde, motivo: motivoLegivel(reg.pendente.motivo), ultimaConsulta };
   }
   if (proximo && proximo.concurso > ultimoNoApp) {
-    // só conta como travado depois das 21h30 de Brasília (o sorteio é às 20h e a CAIXA costuma publicar em ~1 h);
+    // só conta como travado 1h30 depois do sorteio (seg-sáb 21h -> 22h30; domingo 11h -> 12h30; a CAIXA costuma publicar em ~1 h);
     // antes disso é a espera normal e o aviso não aparece
-    const sorteio = dataBrasilia(proximo.data, 20);
+    const sorteio = dataBrasilia(proximo.data, horaSorteio(proximo.data));
     if (sorteio && agora.getTime() >= sorteio.getTime() + 90 * 60e3) {
       const motivo = reg && reg.ultimoOficial !== null && reg.ultimoOficial < proximo.concurso && Date.parse(reg.ultimaConsulta) >= sorteio.getTime()
         ? `a CAIXA ainda não publicou o resultado (na última consulta o último publicado era o ${reg.ultimoOficial})`
