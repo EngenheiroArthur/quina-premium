@@ -1,5 +1,5 @@
 // Atualização diária: node src/jobs/update.ts [caminho-do-historico]
-// A Quina sorteia de segunda a sábado às 20h (Brasília). Agendar às 21h30 e repetir de hora em hora até confirmar.
+// A Quina sorteia de segunda a sábado às 21h e, quando há, domingo às 11h (Brasília). Agendado às 21h30 e repetido de hora em hora; o vigia busca meia hora depois de cada sorteio.
 // A API da CAIXA só responde a acessos do Brasil: rodar no computador da lotérica ou num servidor no Brasil.
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, rename } from 'node:fs/promises';
