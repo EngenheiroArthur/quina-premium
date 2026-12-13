@@ -23,6 +23,14 @@ export async function atualizar(hist: Resultado[], oficial: Fonte, conferencia: 
     rel.pendentes.push({ concurso: hist.length + 1, motivo: `fonte oficial indisponível: ${(e as Error).message}` });
     return rel;
   }
+  // a página "último resultado" da CAIXA às vezes fica horas atrasada (cache), enquanto o concurso novo
+  // já responde pelo número (aconteceu no 7180). Por isso pergunta também pelos números seguintes.
+  for (let i = 0; i < 10; i++) {
+    let prox: Resultado;
+    try { prox = await oficial.get(ultimo.concurso + 1); } catch { break; }
+    if (!prox || prox.concurso !== ultimo.concurso + 1) break;
+    ultimo = prox;
+  }
   rel.ultimoOficial = ultimo.concurso;
   for (let n = hist.length + 1; n <= ultimo.concurso; n++) {
     let a: Resultado;
