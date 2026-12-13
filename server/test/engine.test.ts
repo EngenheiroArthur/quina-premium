@@ -90,13 +90,34 @@ test('faixa automática das linhas pelo tamanho (95%)', () => {
   for (const nome of ['L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, LINHAS_AUTO));
 });
 
-test('filtros da Quina (12/12/2026): sem os que não cortavam nada, com LINHAS 1 a 8 e ACERTO 0 a 5', () => {
-  const nomes = parseClg(clgDados).map((x) => x.name);
-  for (const fora of ['Q1', 'Q20', 'QUADRANTE 1', 'MOLDURA QUADRANTE 1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'MEDIA ZERO', 'L01', 'ARTHUR 02', 'ARTHUR 30']) assert.ok(!nomes.includes(fora), fora);
+test('filtros da Quina (13/12/2026): recalibrados pelos 95%, 46 filtros, nomes das pedras do dicionário', () => {
+  const f = parseClg(clgDados), nomes = f.map((x) => x.name);
+  assert.equal(nomes.length, 46);
+  for (const fora of ['Q1', 'QUADRANTE 1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'L01', 'IMPARES', 'LADO ESQUERDO', 'LADO SUPERIOR', 'ARTHUR 01', 'ARTHUR 23']) assert.ok(!nomes.includes(fora), fora);
+  for (const dentro of ['TOP 60', 'DOW 60', 'MEDIA ZERO', 'AMPLITUDE']) assert.ok(nomes.includes(dentro), dentro);
   for (let i = 1; i <= 8; i++) assert.ok(nomes.includes(`LINHAS ${i}`), `LINHAS ${i}`);
   for (let k = 0; k <= 5; k++) assert.ok(nomes.includes(`ACERTO ${k}`), `ACERTO ${k}`);
+  const soma = f.find((x) => x.name === 'SOMA DEZENAS')!, csn = f.find((x) => x.name === 'CSN')!, amp = f.find((x) => x.name === 'AMPLITUDE')!;
+  assert.deepEqual([soma.min, soma.max, csn.min, csn.max, amp.kind, amp.min, amp.max], [105, 300, 480000, 23560000, 'amp', 26, 79]);
   const gratis: string[] = JSON.parse(readFileSync(url('../data/plano-gratis.json'), 'utf8'));
+  assert.equal(gratis.length, 16);
   assert.ok(gratis.every((g) => nomes.includes(g)), 'plano grátis só com filtros que existem');
+  const cod: Record<string, string> = JSON.parse(readFileSync(url('../data/codinomes.json'), 'utf8'));
+  assert.ok(nomes.every((n) => cod[n]), 'toda pedra tem nome');
+  assert.equal(new Set(Object.values(cod)).size, Object.keys(cod).length, 'nomes sem repetir');
+  assert.deepEqual([cod['SOMA DEZENAS'], cod['CSN'], cod['ACERTO 5'], cod['TOP 60'], cod['MEDIA ZERO']], ['Labradorita', 'Pirita', 'Heliotrópio', 'Wulfenita', 'Rodonita']);
+});
+
+test('MÉDIA ZERO: faixa automática de 95% e grupo pequeno não conta (como na Mega)', () => {
+  const f = parseClg('MEDIA ZERO | 00 | 02 | 01 |  01 02 03\r\n');
+  const H = R.slice(0, 7000);
+  autoUpdate(f, H, base, { linhasAuto: LINHAS_AUTO });
+  const m = f[0];
+  assert.equal(m.max, maxPorTamanho(m.nums!.length, LINHAS_AUTO));
+  assert.equal(m.semEfeito, m.max >= Math.min(m.nums!.length, 5));
+  const pequeno = parseClg('MEDIA ZERO | 00 | 02 | 01 |  01\r\n')[0];
+  pequeno.nums = [7]; pequeno.din = undefined; pequeno.max = 1; pequeno.semEfeito = true;
+  assert.equal(compile([pequeno], H).grp.length, 0);
 });
 
 import { matrizCobertura, matrizRapida, confereCobertura, fechar } from '../src/engine/fechamento.ts';
