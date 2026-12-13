@@ -90,15 +90,17 @@ test('faixa automática das linhas pelo tamanho (95%)', () => {
   for (const nome of ['L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, LINHAS_AUTO));
 });
 
-test('filtros da Quina (13/12/2026): recalibrados pelos 95%, 50 filtros, nomes das pedras do dicionário', () => {
+test('filtros da Quina (13/12/2026): recalibrados pelos 95%, 52 filtros, nomes das pedras do dicionário', () => {
   const f = parseClg(clgDados), nomes = f.map((x) => x.name);
-  assert.equal(nomes.length, 50);
-  for (const fora of ['Q1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'L01', 'IMPARES', 'LADO ESQUERDO', 'LADO SUPERIOR', 'ARTHUR 01', 'ARTHUR 23']) assert.ok(!nomes.includes(fora), fora);
+  assert.equal(nomes.length, 52);
+  for (const fora of ['Q1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'L01', 'LADO SUPERIOR', 'ARTHUR 01', 'ARTHUR 23']) assert.ok(!nomes.includes(fora), fora);
   for (const dentro of ['TOP 60', 'DOW 60', 'MEDIA ZERO', 'AMPLITUDE', 'QUADRANTE 1', 'QUADRANTE 4']) assert.ok(nomes.includes(dentro), dentro);
   for (let i = 1; i <= 8; i++) assert.ok(nomes.includes(`LINHAS ${i}`), `LINHAS ${i}`);
   for (let k = 0; k <= 5; k++) assert.ok(nomes.includes(`ACERTO ${k}`), `ACERTO ${k}`);
   const soma = f.find((x) => x.name === 'SOMA DEZENAS')!, csn = f.find((x) => x.name === 'CSN')!, amp = f.find((x) => x.name === 'AMPLITUDE')!;
   assert.deepEqual([soma.min, soma.max, csn.min, csn.max, amp.kind, amp.min, amp.max], [105, 300, 480000, 23560000, 'amp', 26, 79]);
+  const imp = f.find((x) => x.name === 'IMPARES')!, esq = f.find((x) => x.name === 'LADO ESQUERDO')!;
+  assert.deepEqual([imp.min, imp.max, esq.min, esq.max], [1, 5, 0, 4]);
   const gratis: string[] = JSON.parse(readFileSync(url('../data/plano-gratis.json'), 'utf8'));
   assert.equal(gratis.length, 16);
   assert.ok(gratis.every((g) => nomes.includes(g)), 'plano grátis só com filtros que existem');
