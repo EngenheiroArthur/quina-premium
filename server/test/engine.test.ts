@@ -90,10 +90,10 @@ test('faixa automática das linhas pelo tamanho (95%)', () => {
   for (const nome of ['L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, LINHAS_AUTO));
 });
 
-test('filtros da Quina (13/12/2026): recalibrados pelos 95%, 52 filtros, nomes das pedras do dicionário', () => {
+test('filtros da Quina (13/12/2026): recalibrados pelos 95%, 54 filtros, nomes das pedras do dicionário', () => {
   const f = parseClg(clgDados), nomes = f.map((x) => x.name);
-  assert.equal(nomes.length, 52);
-  for (const fora of ['Q1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'L01', 'LADO SUPERIOR', 'ARTHUR 01', 'ARTHUR 23']) assert.ok(!nomes.includes(fora), fora);
+  assert.equal(nomes.length, 54);
+  for (const fora of ['Q1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'L01', 'LADO SUPERIOR', 'ARTHUR 01', 'ARTHUR 10', 'ARTHUR 18', 'ARTHUR 23']) assert.ok(!nomes.includes(fora), fora);
   for (const dentro of ['TOP 60', 'DOW 60', 'MEDIA ZERO', 'AMPLITUDE', 'QUADRANTE 1', 'QUADRANTE 4']) assert.ok(nomes.includes(dentro), dentro);
   for (let i = 1; i <= 8; i++) assert.ok(nomes.includes(`LINHAS ${i}`), `LINHAS ${i}`);
   for (let k = 0; k <= 5; k++) assert.ok(nomes.includes(`ACERTO ${k}`), `ACERTO ${k}`);
