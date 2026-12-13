@@ -17,7 +17,7 @@ export interface Backtest {
 
 /** Se o filtro aprova o jogo (nums crescentes). */
 export function aprova(f: Filter, nums: readonly number[], prev: readonly number[] | null, acertos?: Int32Array): boolean {
-  if (f.kind === 'other') return true;
+  if (f.kind === 'other' || f.semEfeito) return true;
   if (f.kind === 'ac') { const c = acertos ? acertos[f.k ?? 0] : 0; return c >= f.min && c <= f.max; }
   const v = valueOf(f, nums, prev);
   return v == null || (v >= f.min && v <= f.max);

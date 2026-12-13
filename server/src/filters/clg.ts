@@ -18,6 +18,8 @@ export interface Filter {
   k?: number;
   /** grupo recalculado a cada concurso */
   din?: Dinamico;
+  /** grupo pequeno demais para reprovar neste concurso (ex.: MÉDIA ZERO com 2 dezenas e faixa 0-2): não conta */
+  semEfeito?: boolean;
   /** partes originais da linha, para regravar o .clg sem perder campos */
   parts: string[];
   iMin: number;
@@ -132,7 +134,7 @@ export function dezenasDinamicas(din: Dinamico, hist: ReadonlyArray<readonly num
  * e ACERTO é escalado pela base (mesma conta da planilha "Cálculo acerto").
  */
 export interface AutoOpcoes {
-  /** faixa automática das linhas L01–L04 e do CICLO pela chance de cada quantidade (ex.: 0.975); sem: mantém a faixa do .clg */
+  /** faixa automática das linhas L01–L04, do CICLO e da MÉDIA ZERO pela chance de cada quantidade (ex.: 0.95); sem: mantém a faixa do .clg */
   linhasAuto?: number;
 }
 
@@ -151,7 +153,11 @@ export function autoUpdate(filters: Filter[], hist: ReadonlyArray<readonly numbe
   for (const f of filters) {
     if (f.kind === 'ult') f.nums = [...hist[hist.length - 1]];
     if (f.kind === 'grp' && f.din) f.nums = dezenasDinamicas(f.din, hist);
-    if (opt.linhasAuto && f.kind === 'grp' && f.din && /^(L[1-4]|CICLO)$/.test(f.din)) { f.min = 0; f.max = maxPorTamanho(f.nums!.length, opt.linhasAuto); }
+    if (opt.linhasAuto && f.kind === 'grp' && f.din && /^(L[1-4]|CICLO|MEDIA0)$/.test(f.din)) {
+      f.min = 0; f.max = maxPorTamanho(f.nums!.length, opt.linhasAuto);
+      // grupo pequeno demais para reprovar (a faixa já aceita todas as dezenas dele): não conta neste concurso, como na Mega
+      f.semEfeito = f.max >= Math.min(f.nums!.length, POR_JOGO);
+    }
     if (f.kind === 'ac') {
       const b = base.rows.find((x) => x[0] === f.k);
       if (b) { f.min = Math.round((b[1] / base.ref) * alvo); f.max = Math.round((b[2] / base.ref) * alvo); }
@@ -179,7 +185,7 @@ export function compile(filters: Filter[], hist: ReadonlyArray<readonly number[]
   const off = new Set(opt.off ?? []);
   const C: Compiled = { grp: [], ac: [], hist: null, seqP: opt.seqPairs ?? true };
   for (const f of filters) {
-    if (f.kind === 'other' || off.has(f.name)) continue;
+    if (f.kind === 'other' || off.has(f.name) || f.semEfeito) continue;
     if (f.kind === 'grp' || f.kind === 'ult') {
       const m = toMask(f.kind === 'ult' ? hist[hist.length - 1] ?? [] : f.nums ?? []);
       C.grp.push({ lo: m.lo, mi: m.mi, hi: m.hi, min: f.min, max: f.max });

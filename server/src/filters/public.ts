@@ -46,6 +46,7 @@ export function publicView(clg: string, parse: (t: string) => Filter[], hist: Re
     autoUpdate(f, antes, base, linhasAuto ? { linhasAuto } : {});
     const ac = contarAcertos(real, indexar(antes));
     ultimo = f.map((x, i) => {
+      if (x.semEfeito) return null; // grupo pequeno demais para reprovar: não conta neste concurso
       const v = x.kind === 'ac' ? ac[x.k ?? 0] : valueOf(x, real, antes[antes.length - 1] ?? null);
       if (v == null) return null;
       conta[i]++;
