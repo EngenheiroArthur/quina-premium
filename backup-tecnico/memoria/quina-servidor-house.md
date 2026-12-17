@@ -1,0 +1,27 @@
+---
+name: quina-servidor-house
+description: Como publicar, conferir e achar os links da Quina no PC House; armadilhas
+---
+- REGRA FIXA do Antonio (07/12), lema "app atualizado no ar para os nossos clientes": em TODA conferência/publicação/vigília, confirmar que o app está apto (localhost e link dos clientes respondendo com o último concurso) e comparar C:\QuinaPremium\link.txt com o último link informado. Se mudou, avisar o Antonio com o link novo. Histórico do link: 07/12 collected-keyword-installing-moms; 09/12 03h23 offset-chart-americans-guest; 11/12 03h49 diverse-saints-grocery-institutional (todos .trycloudflare.com).
+- Publicar: rodar `C:\QuinaPremium\atualizar-codigo.ps1` (síncrono, log novo em logs\) e, em OUTRA chamada do Desktop Commander, `verificar-versao.ps1`. Se os dois forem encadeados no mesmo processo, o verificar nunca roda.
+- Desde 05/12/2026 as tarefas Servidor, Vigiar e Atualizar resultados rodam em S4U: ligam com o Windows, 1 min depois, sem login (ligar-com-windows.ps1). O Desktop Commander (sessão interativa) NÃO vê nem consegue parar processos S4U. Servidor, túnel e vigia conversam por arquivos em C:\QuinaPremium\estado (cuidador.txt com batida a cada 20 s, tunel.txt, servidor.txt, reiniciar.pedido, religar-link.pedido). O atualizar-codigo pede o reinício ao vigia. Para trocar o link: criar estado\religar-link.pedido. A tarefa Servidor fica Running (IgnoreNew): para reaplicar o iniciar.ps1, use Stop-ScheduledTask e depois Start. Se for preciso parar processos S4U antigos, injetar temporariamente um comando no vigiar.ps1, rodar a tarefa e restaurar o arquivo.
+- Logs: logs\tunel-reinicios.log (link), iniciar.log, vigia.log, ligar-com-windows.log. Link atual: link.txt e "Quina - link da internet.url" em C:\QuinaPremium.
+- Atalho: "Nova Tanabi Premium Quina.lnk" na Área de Trabalho do OneDrive (C:\Users\Arthur hoppner\OneDrive\Área de Trabalho). Aponta para localhost, então não muda com o link.
+- Antonio quer, ao fim de um lote de mudanças, uma verificação completa: testes, todas as telas, tarefas, backup, links e a mensagem do cliente com os links e o código VIP.
+- Resultados (07/12/2026): fonte2 loteriascaixa-api atrasou (404 no 7179) e o app parou. PR 3 adiciona fonte3 api.guidi.dev.br (formato CAIXA) como conferência reserva; divergência bloqueia. A CAIXA também sorteia em alguns domingos. O servidor relê resultados em até 30 s (PR 5). Gatilho da noite é seg-sáb (dias=126); pôr domingo exige admin. Merge precisa de "sim" explícito do Antonio.
+- Antonio (07/12): verificações e respostas EXCLUSIVAMENTE da Quina Premium; não conferir nem citar outros apps. PR 4 tira do verificar-versao.ps1 a checagem dos outros apps.
+- PR 5 (07/12, 1d0a44e): vigia busca resultado pelo calendário da CAIXA (premios.json proximo.data, até entrar; 24/12 sorteio antecipado 17h, 25/12 sem sorteio; nada preso ao ano; log "calendário" em vigia.log); trava estado\atualizando.lock.
+- Concursos especiais (São João 7051, Quina Friday 7173...): a CAIXA numera na mesma sequência (indicadorConcursoEspecial=2). DECISÃO do Antonio (07/12): contam como NORMAIS no banco e na estatística (igual CoLoGa).
+- "Processo de hoje" para o Antonio = resultados atualizados e app no ar no link dos clientes (NÃO é gerar jogos; quem gera são os clientes).
+- Desktop dos 2 PCs: pasta "QUINA PREMIUM - NÃO EXCLUIR" (cópia da EXTENSÃO QUINA + LEIA - NÃO EXCLUIR.txt), criada 07/12. Antonio pediu copiar, não mover.
+- Backup completo: C:\QuinaPremium-backups\fazer-backup-completo.ps1 -Nome X (~1 min). ARMADILHA: ele move a etiqueta git antes-lotovision-2026-12 para o HEAD; recolocar em 44d11e5.
+- Desktop Commander no House: ferramentas de arquivo só alcançam C:\NovaTanabiPremium; para C:\QuinaPremium use PowerShell (shell powershell.exe) ou -EncodedCommand.
+- "EXTENSÃO QUINA" no Desktop OneDrive do PC Arthur é a pasta que o Chrome dele carrega (modo desenvolvedor); mover exige recarregar. No House não está carregada.
+- PR 7 (9db4d9f): faixa vermelha só para admin (GET /v1/admin/situacao; cliente 403). Arquivo dados\situacao-resultados.json.
+- 7180 (07/12): o "último" da CAIXA ficou parado até ~02h, embora /api/quina/7180 já respondesse. PR 8 (pergunta pelo número seguinte) ABERTO, NÃO publicado: Antonio preferiu esperar a CAIXA. Só publicar se ele pedir.
+- PR 9 (708289d): botão Conferir, jogos guardados grátis 1 / Premium 5. PR 10 (7926c19): aviso calmo para clientes (GET /v1/aviso). PR 11 (ab4449a): Estatística sem limite de dezenas. PR 12 (cea6a74): Estatística não pula no iPhone.
+- Código VIP dos clientes: ver guia, seção 9 (C:\QuinaPremium\dados\convites.json, campo validoAte; gravar UTF-8 SEM BOM; servidor relê em até 10 min). 10/12 Antonio pediu +30 dias: validoAte 2027-01-09T23:59-03:00 (backup em C:\QuinaPremium\backups-manuais). Lembrete 06/01 para perguntar se renova.
+- 13/12 (domingo, sorteio 11h): 7185 entrou à mão às 15h35 (cópia temporária do update.ts com latest = caixa().get(7185), mesma conferência, apagada depois). Backup em backups-manuais\antes-7185-2026-12-13.
+- PR 14 (1cadc34): sorteio seg-sáb 21h, domingo 11h; vigia meia hora depois; aviso de atraso 1h30 depois (horaSorteio() em situacao.ts).
+- PR 15 (05a5a68) PUBLICADO: 54 filtros, pedras pelo dicionário. ARMADILHA: o atualizar-codigo que roda é a versão ANTIGA do .ps1; quando o PR muda o próprio atualizar-codigo, rodar DUAS vezes.
+- Volante da Quina: 10 dezenas por linha em toda grade. A Estatística e o Faça seu jogo usam a mesma seleção (sessionStorage ntq-jogo-atual).
