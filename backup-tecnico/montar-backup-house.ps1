@@ -47,7 +47,7 @@ if (Test-Path $D) { throw "a pasta $D ja existe; nada feito (para nao alterar o 
 $P = @{
   app = '01 App - codigo'; house = '02 PC House - C_QuinaPremium'; tarefas = '03 Tarefas agendadas'; atalhos = '04 Atalhos e links'
   bk = '05 Scripts de backup (C_QuinaPremium-backups)'; desk = '06 Area de Trabalho - extensao e NAO EXCLUIR'
-  proj = '07 Arquivos do projeto Claude'; mem = '08 Memoria do projeto Claude'; arthur = '09 PC Arthur - estudos e planilhas'; scr = '10 Scripts deste backup'
+  proj = '07 Arquivos do projeto Claude'; mem = '08 Memoria do projeto Claude'; arthur = '09 PC Arthur - estudos e planilhas'; prog = '10 - Programas e restauracao rapida'; scr = '11 Scripts deste backup'
 }
 New-Item -ItemType Directory -Path $D | Out-Null
 foreach ($k in $P.Keys) { New-Item -ItemType Directory -Path (Join-Path $D $P[$k]) | Out-Null }
@@ -121,7 +121,16 @@ Get-ChildItem $dk -Directory | Where-Object { $_.Name -like 'EXTENS*O QUINA' -or
 # 07, 08, 10 - arquivos do projeto Claude, memoria e scripts deste backup
 [IO.Compression.ZipFile]::ExtractToDirectory("$Fonte\arquivos-do-projeto.zip", (Join-Path $D $P.proj))
 Copy-Item "$Fonte\memoria\*" (Join-Path $D $P.mem)
-Copy-Item "$Fonte\montar-backup-house.ps1", "$Fonte\montar-backup-arthur.ps1", "$Fonte\exportar-banco.mjs", "$Fonte\capabilities.json" (Join-Path $D $P.scr)
+Copy-Item "$Fonte\montar-backup-house.ps1", "$Fonte\completar-backup-house.ps1", "$Fonte\montar-backup-arthur.ps1", "$Fonte\exportar-banco.mjs", "$Fonte\capabilities.json" (Join-Path $D $P.scr)
+
+# 10 - programas (node.exe e cloudflared.exe do House) e restauracao rapida
+$pp = Join-Path $D "$($P.prog)\programas"; New-Item -ItemType Directory -Path $pp | Out-Null
+$node = (Get-Command node -ErrorAction SilentlyContinue).Source; if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
+$cf = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source; if (-not $cf) { $cf = "${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe" }
+Copy-Item $node, $cf $pp
+Copy-Item "$Fonte\programas-restauracao\RESTAURAR-RAPIDO.ps1", "$Fonte\programas-restauracao\LEIA - PROGRAMAS NECESSARIOS.txt" (Join-Path $D $P.prog)
+Copy-Item "$Fonte\programas-restauracao\reinstalar-tarefas.ps1" (Join-Path $D $P.tarefas)
+$rel += "10 programas: node $((Get-Item $node).VersionInfo.ProductVersion), cloudflared $((Get-Item $cf).VersionInfo.ProductVersion)"
 
 # guia com os dados de acesso preenchidos
 $cfg = Get-Content "$R\config.json" -Raw | ConvertFrom-Json

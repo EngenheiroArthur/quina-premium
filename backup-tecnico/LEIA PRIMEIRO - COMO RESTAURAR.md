@@ -124,7 +124,7 @@ Todas: `powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -F
 
 **Reinstalar** (PowerShell como administrador):
 - Do zero: `powershell -ExecutionPolicy Bypass -File C:\QuinaPremium\codigo\implantacao\windows\instalar.ps1` (cria as 4 tarefas) e depois `C:\QuinaPremium\ligar-com-windows.ps1` (põe em S4U; o instalar já chama).
-- Pelos XML deste backup (pasta `03 Tarefas agendadas`): `Register-ScheduledTask -Xml (Get-Content '<arquivo>.xml' -Raw) -TaskName '<nome>'`. Em outro PC/usuário, troque o `<UserId>` do XML ou rode `ligar-com-windows.ps1` depois.
+- Pelos XML deste backup: rode `03 Tarefas agendadas\reinstalar-tarefas.ps1` como administrador (não substitui tarefa existente), ou à mão: `Register-ScheduledTask -Xml (Get-Content '<arquivo>.xml' -Raw) -TaskName '<nome>'`. Em outro PC/usuário, troque o `<UserId>` do XML ou rode `ligar-com-windows.ps1` depois.
 - No modo S4U o Desktop Commander não vê os processos. Para reaplicar o iniciar.ps1: `Stop-ScheduledTask` e `Start-ScheduledTask 'QuinaPremium - Servidor'`. Para trocar o link: criar `C:\QuinaPremium\estado\religar-link.pedido`.
 
 ---
@@ -144,7 +144,8 @@ Todas: `powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -F
 | `C:\QuinaPremium-backups\fazer-backup-completo.ps1 -Nome X` | Backup completo (zip, SHA-256, codigo.bundle, tarefas XML) também no OneDrive. **Armadilha:** move a etiqueta git `antes-lotovision-2026-12`; recolocar em 44d11e5. |
 | `C:\QuinaPremium-backups\testar-restauro.ps1 -Pasta X` | Testa um backup na porta 8790 e grava APROVADO/REPROVADO. |
 | `C:\QuinaPremium-backups\voltar-versao.ps1 -Pasta X [-TambemDados]` | Volta app/servidor/código de um backup. |
-| `10 Scripts deste backup\montar-backup-house.ps1` / `montar-backup-arthur.ps1` | Refazem este backup técnico (só criam cópias). |
+| `11 Scripts deste backup\montar-backup-house.ps1` / `montar-backup-arthur.ps1` | Refazem este backup técnico (só criam cópias). |
+| `10 - Programas e restauracao rapida\RESTAURAR-RAPIDO.ps1` | Restaura a Quina num PC sem C:\QuinaPremium e mostra o link novo (não testado de verdade). |
 
 No repositório: `server/` (motor, API, resultados), `app/` (React + Vite), `extensao/` (Chrome/Edge), `planilha/` (gerador da planilha), `implantacao/windows/` (os scripts acima), `web/` (versão de teste).
 
@@ -165,7 +166,8 @@ No repositório: `server/` (motor, API, resultados), `app/` (React + Vite), `ext
 
 **Publicar do zero (PC novo com Windows):**
 1. Instale Git, Node 22.18+ (o House usa v24.23.0) e cloudflared (`winget install --id Cloudflare.cloudflared -e`).
-2. Caminho rápido (com os dados): copie a pasta `02 PC House - C_QuinaPremium` deste backup para `C:\QuinaPremium` (ela já tem app montado, servidor, dados, config.json e scripts; o servidor não precisa de `npm install`). Depois rode como administrador `C:\QuinaPremium\codigo\implantacao\windows\instalar.ps1` (ele não sobrescreve config.json nem dados existentes e cria as tarefas). Se a pasta `codigo` não vier, recrie com `git clone codigo.bundle C:\QuinaPremium\codigo` ou do GitHub.
+2. **Mais rápido de todos:** rode `10 - Programas e restauracao rapida\RESTAURAR-RAPIDO.ps1` (copia a pasta 02 para C:\QuinaPremium, usa o node.exe e o cloudflared.exe do backup se o PC não tiver, liga o servidor e mostra o LINK NOVO). Ele para sozinho se C:\QuinaPremium já existir. **Ainda não foi testado de verdade**, porque a Quina está no ar no House. Depois instale Node e cloudflared de verdade e rode `03 Tarefas agendadas\reinstalar-tarefas.ps1` e `ligar-com-windows.ps1` (administrador).
+   Caminho manual (com os dados): copie a pasta `02 PC House - C_QuinaPremium` deste backup para `C:\QuinaPremium` (ela já tem app montado, servidor, dados, config.json e scripts; o servidor não precisa de `npm install`). Depois rode como administrador `C:\QuinaPremium\codigo\implantacao\windows\instalar.ps1` (ele não sobrescreve config.json nem dados existentes e cria as tarefas). Se a pasta `codigo` não vier, recrie com `git clone codigo.bundle C:\QuinaPremium\codigo` ou do GitHub.
 3. Caminho limpo (sem cópia): `git clone https://github.com/EngenheiroArthur/quina-premium C:\QuinaPremium\codigo`, rode `instalar.ps1`, depois copie os arquivos de `dados\` deste backup (principalmente convites.json, resultados.json, premios.json, uso.json) e o `config.json` (para os clientes não precisarem entrar de novo).
 4. Rode `C:\QuinaPremium\iniciar.ps1` (ou `Start-ScheduledTask 'QuinaPremium - Servidor'`). O link novo aparece em `link.txt`.
 5. Rode `verificar-versao.ps1`. Abra o link, entre com o código de admin e confira o último concurso.
@@ -211,14 +213,15 @@ Se o config.json se perder, o `instalar.ps1` gera outro; os clientes só precisa
 | `SHA256.txt` | SHA-256 de cada arquivo da pasta |
 | `01 App - codigo` | `quina-premium-app.zip` (index.html publicado, app montado, código-fonte, codigo.bundle, capabilities.json, banco-db-export.json) e os mesmos arquivos soltos |
 | `02 PC House - C_QuinaPremium` | cópia de C:\QuinaPremium (sem node_modules) com config.json, dados, logs, estado, backups-manuais |
-| `03 Tarefas agendadas` | as 4 tarefas em XML |
+| `03 Tarefas agendadas` | as 4 tarefas em XML e `reinstalar-tarefas.ps1` (administrador) |
 | `04 Atalhos e links` | atalhos .lnk/.url da Área de Trabalho e da pasta do app |
 | `05 Scripts de backup (C_QuinaPremium-backups)` | scripts e lista dos backups completos (os backups em si ficam no House e no OneDrive) |
 | `06 Area de Trabalho - extensao e NAO EXCLUIR` | cópias de EXTENSÃO QUINA e QUINA PREMIUM - NÃO EXCLUIR |
 | `07 Arquivos do projeto Claude` | PDFs dos filtros, planilhas, imagens, extensão (.zip) |
 | `08 Memoria do projeto Claude` | anotações que o Claude guardou durante o projeto |
 | `09 PC Arthur - estudos e planilhas` | Documentos\Quina Premium, referência do iCloud, quina 2026.clg |
-| `10 Scripts deste backup` | scripts que montaram este backup |
+| `10 - Programas e restauracao rapida` | `programas\node.exe` (roda o servidor) e `programas\cloudflared.exe` (cria o link), `RESTAURAR-RAPIDO.ps1` (restaura tudo e mostra o link novo) e `LEIA - PROGRAMAS NECESSARIOS.txt` |
+| `11 Scripts deste backup` | scripts que montaram este backup |
 
 ---
 

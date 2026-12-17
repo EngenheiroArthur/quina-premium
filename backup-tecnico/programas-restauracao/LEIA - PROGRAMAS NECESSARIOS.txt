@@ -1,0 +1,20 @@
+PROGRAMAS NECESSARIOS PARA A QUINA PREMIUM VOLTAR COM LINK
+
+programas\node.exe         Node.js (o mesmo do PC House, C:\Program Files\nodejs\node.exe). Roda o servidor (servidor\src\api\main.ts) e a busca de resultados.
+programas\cloudflared.exe  Cloudflare Tunnel (o mesmo do PC House, C:\Program Files (x86)\cloudflared\cloudflared.exe). Cria o link publico gratis (trycloudflare.com), sem conta.
+
+O RESTAURAR-RAPIDO.ps1 usa estes programas so se o PC nao tiver Node e cloudflared instalados.
+Para deixar fixo (tarefas agendadas, ligar com o Windows), instale de verdade:
+  - Node 24 LTS: https://nodejs.org  (ou: winget install OpenJS.NodeJS.LTS)
+  - cloudflared:  winget install --id Cloudflare.cloudflared -e
+  - Git:          winget install --id Git.Git -e   (so para publicar versoes novas pelo GitHub)
+
+Ordem para restaurar num PC novo:
+  1) powershell -ExecutionPolicy Bypass -File ".\RESTAURAR-RAPIDO.ps1"   (copia tudo para C:\QuinaPremium, liga e mostra o LINK NOVO)
+  2) instalar Node e cloudflared de verdade (acima)
+  3) "03 Tarefas agendadas\reinstalar-tarefas.ps1" como administrador
+  4) C:\QuinaPremium\ligar-com-windows.ps1 como administrador
+  5) avisar o Antonio e os clientes do link novo
+
+ATENCAO: o RESTAURAR-RAPIDO.ps1 ainda NAO foi testado de verdade, porque a Quina esta no ar no House
+(ele para sozinho se C:\QuinaPremium ja existir).
