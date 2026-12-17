@@ -13,14 +13,17 @@ $dk = [Environment]::GetFolderPath('Desktop')
 $D = Join-Path $dk 'Quina- LotoVision'
 $TUDO = 'Quina- LotoVision - TUDO.zip'
 $sem = New-Object System.Text.UTF8Encoding($false)
+$TMP = Join-Path $env:LOCALAPPDATA 'Temp'   # caminho longo (o TEMP do House vem em nome curto 8.3)
 
 function Zipar([string]$pasta, [string]$zip, [string[]]$pular = @()) {
   if (Test-Path $zip) { throw "ja existe: $zip" }
   $fs = [IO.File]::Open($zip, 'CreateNew')
   $za = New-Object IO.Compression.ZipArchive($fs, [IO.Compression.ZipArchiveMode]::Create)
+  $pasta = (Get-Item -LiteralPath $pasta).FullName
   try {
     Get-ChildItem $pasta -Recurse -File -Force | Where-Object { $pular -notcontains $_.Name } | ForEach-Object {
-      $rel = $_.FullName.Substring($pasta.Length).TrimStart('\').Replace('\', '/')
+      if (-not $_.FullName.StartsWith($pasta + '\')) { throw "caminho inesperado: $($_.FullName)" }
+      $rel = $_.FullName.Substring($pasta.Length + 1).Replace('\', '/')
       [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $rel, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
   } finally { $za.Dispose(); $fs.Dispose() }
@@ -32,7 +35,7 @@ if ($SoZip) {
   $lista = Get-ChildItem $D -Recurse -File -Force | Where-Object { $_.Name -ne $TUDO -and $_.Name -ne 'SHA256.txt' } |
     ForEach-Object { "$(Sha $_.FullName)  $($_.FullName.Substring($D.Length + 1))" }
   [IO.File]::WriteAllLines((Join-Path $D 'SHA256.txt'), [string[]]$lista, $sem)
-  $tmp = Join-Path $env:TEMP "quina-tudo-$(Get-Date -Format yyyyMMddHHmmss).zip"
+  $tmp = Join-Path $TMP "quina-tudo-$(Get-Date -Format yyyyMMddHHmmss).zip"
   Zipar $D $tmp @($TUDO)
   Move-Item $tmp (Join-Path $D $TUDO)
   $z = Get-Item (Join-Path $D $TUDO)
@@ -55,11 +58,11 @@ $rel = @()
 $rel += "02 robocopy C:\QuinaPremium: codigo $LASTEXITCODE (0-7 = ok)"
 
 # 01 - app: index.html publicado, app montado, codigo-fonte, historico git, capabilities, banco
-$S = Join-Path $env:TEMP "quina-app-$(Get-Date -Format yyyyMMddHHmmss)"
+$S = Join-Path $TMP "quina-app-$(Get-Date -Format yyyyMMddHHmmss)"
 New-Item -ItemType Directory -Path $S, "$S\app-publicado", "$S\codigo-fonte" | Out-Null
 Copy-Item "$R\app\index.html" "$S\index.html"
 Copy-Item "$R\app\*" "$S\app-publicado" -Recurse
-$tar = Join-Path $env:TEMP 'quina-fonte.tar'
+$tar = Join-Path $TMP 'quina-fonte.tar'
 & $git -C "$R\codigo" archive --format=tar -o $tar HEAD
 & tar -xf $tar -C "$S\codigo-fonte"; Remove-Item $tar
 $ErrorActionPreference = 'Continue'   # o git escreve o progresso no stderr
@@ -77,7 +80,7 @@ Copy-Item "$S\index.html", "$S\capabilities.json", "$S\banco-db-export.json", "$
 Remove-Item $S -Recurse -Force
 
 # conferencia SHA-256 do index.html: zip x publicado x localhost x link dos clientes
-$X = Join-Path $env:TEMP "quina-conf-$(Get-Date -Format yyyyMMddHHmmss)"
+$X = Join-Path $TMP "quina-conf-$(Get-Date -Format yyyyMMddHHmmss)"
 New-Item -ItemType Directory -Path $X | Out-Null
 $za = [IO.Compression.ZipFile]::OpenRead($appZip)
 try { [IO.Compression.ZipFileExtensions]::ExtractToFile(($za.Entries | Where-Object FullName -eq 'index.html'), "$X\zip.html") } finally { $za.Dispose() }
