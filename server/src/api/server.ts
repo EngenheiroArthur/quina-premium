@@ -63,13 +63,14 @@ function responder(res: ServerResponse, status: number, corpo: unknown, extra: R
 
 const igualSeguro = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
-/** Rotas que fazem muita conta: limite menor por minuto. */
 /** Prêmio de um concurso (com a estimativa do próximo quando é o último). */
 /** rateio compacto para o app: [g5, v5, g4, v4, g3, v3, g2, v2] */
 const rateioDe = (l: LinhaPremio | undefined) => (l ? [...l.slice(0, 6), l[10] ?? 0, l[11] ?? 0] : undefined);
 const premioDe = (c: Contexto, n: number) => { const r = c.resultados[n - 1]; return deLinha(n, r.data, c.premios.porConcurso[n], n === c.resultados.length ? c.premios.proximo : null); };
 
-const PESADAS = new Set(['POST /v1/jogos', 'POST /v1/analise', 'POST /v1/pergunta', 'POST /v1/consulta', 'POST /v1/conferir', 'GET /v1/estudos']);
+/** Rotas que fazem muita conta: limite menor por minuto. A consulta de uma combinação ficou de fora: é leve,
+ *  a Estatística pede uma a cada toque no volante e o Painel pede uma por combinação acompanhada. */
+const PESADAS = new Set(['POST /v1/jogos', 'POST /v1/analise', 'POST /v1/pergunta', 'POST /v1/conferir', 'GET /v1/estudos']);
 
 export function criarApi(ctx: () => Contexto, assinaturas: Assinaturas, cfg: Config) {
   const lim = { ...LIMITES_PADRAO, ...cfg.limites };

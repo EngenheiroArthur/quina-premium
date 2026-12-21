@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api, type Consulta, type Painel } from '../api';
+import { api, historicoCompleto, type Consulta, type Painel, type Resultado } from '../api';
+import { Cascata, CombinacoesRecorde, QuadroCiclos, useExtras } from './PainelCiclos';
 import { Mini, p2, N, K } from '../comum';
 import { lerJogoAtual, salvarJogoAtual, type EstadoDz } from '../jogoAtual';
 
@@ -35,6 +36,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
   const setSel = (ds: number[]) => mudarCartao(cartao.map((e, i) => (ds.includes(i + 1) ? (e || 2) : 0)));
   const selChave = sel.join();
   const [comp, setComp] = useState<Consulta | null>(null);
+  const [erroComp, setErroComp] = useState('');
   // No celular o quadro "Saíram juntas?" fica acima do volante e muda de altura a cada toque (e de novo quando a consulta chega).
   // O iPhone (Safari) não segura a rolagem sozinho, então a tela pulava. Aqui a dezena tocada fica parada no mesmo lugar da tela.
   const ancora = useRef<{ el: HTMLElement; topo: number } | null>(null);
@@ -48,13 +50,20 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
     addEventListener('touchmove', soltar, { passive: true }); addEventListener('wheel', soltar, { passive: true });
     return () => { ro.disconnect(); removeEventListener('touchmove', soltar); removeEventListener('wheel', soltar); };
   }, [!!p]);
-  useEffect(() => { api.estudos(janela).then(setP).catch((e) => setErro(e.message)); }, [janela]);
+  useEffect(() => { api.estudos(janela).then((x) => { setP(x); setErro(''); }).catch((e) => setErro(e.message)); }, [janela]);
   useEffect(() => {
     if (!sel.length || sel.length > K) { setComp(null); return; }
     let vivo = true;
-    api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => setErro(e.message));
+    setErroComp('');
+    api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => { if (vivo) setErroComp((e as Error).message); });
     return () => { vivo = false; };
   }, [selChave]);
+  // histórico completo (fica guardado no aparelho) para os ciclos, o equalizador e as combinações em recorde
+  const [todos, setTodos] = useState<Resultado[] | null>(null);
+  const [semHist, setSemHist] = useState(false);
+  const concurso = p?.concurso ?? 0;
+  useEffect(() => { if (concurso) historicoCompleto(concurso).then((h) => { setTodos(h); setSemHist(h.length !== concurso); }).catch(() => { setTodos(null); setSemHist(true); }); }, [concurso]);
+  const extras = useExtras(todos, concurso);
   const alternar = (d: number, el?: HTMLElement) => { if (el) ancora.current = { el, topo: el.getBoundingClientRect().top }; setSel(sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d]); };
   if (erro) return <p className="erro">{erro}</p>;
   if (!p) return <p className="sub">Carregando…</p>;
@@ -62,16 +71,8 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
     <>
       <h1>Estatística e dados</h1>
       <p className="sub">Até o concurso {p.concurso}.{premium ? '' : ' Os últimos 10 concursos são grátis; as outras opções são do Premium.'}</p>
-      <div className="grid" style={{ marginBottom: 14 }}>
-        <div className="card" style={{ margin: 0 }}><small className="aviso">Ciclo das dezenas nº {p.ciclo.numero}</small><div>{p.ciclo.fechouAgora ? <b>Fechou neste concurso</b> : <>{p.ciclo.faltam.length === 1 ? 'Falta' : 'Faltam'} <Mini nums={p.ciclo.faltam} on={p.ciclo.faltam} /></>}</div><small className="aviso">{p.ciclo.concursos} {p.ciclo.concursos === 1 ? 'concurso' : 'concursos'} no ciclo</small></div>
-        <div className="card" style={{ margin: 0 }}><small className="aviso">Ciclo das ausentes nº {p.cicloAusentes.numero}</small><div>{p.cicloAusentes.fechouAgora ? <b>Fechou neste concurso</b> : <>{p.cicloAusentes.faltam.length === 1 ? 'Falta' : 'Faltam'} <Mini nums={p.cicloAusentes.faltam} on={p.cicloAusentes.faltam} /></>}</div><small className="aviso">{p.cicloAusentes.concursos} {p.cicloAusentes.concursos === 1 ? 'concurso' : 'concursos'} no ciclo</small></div>
-        <div className="card" style={{ margin: 0 }}><small className="aviso">Repetidas do anterior</small><div className="big">{p.repetidas ?? '—'}</div></div>
-        <div className="card inverso" style={{ margin: 0 }}>
-          <small className="aviso">Ciclo inverso</small>
-          <div>{p.cicloInverso.faltam.length === 1 ? 'Falta' : 'Faltam'} <Mini nums={p.cicloInverso.faltam} on={p.cicloInverso.faltam} /></div>
-          <small className="aviso">Se {p.cicloInverso.faltam.length === 1 ? 'esta dezena sair' : 'estas dezenas saírem'}, fecha um ciclo iniciado no concurso {p.cicloInverso.inicio}, hoje com {p.cicloInverso.concursos} {p.cicloInverso.concursos === 1 ? 'concurso' : 'concursos'}.</small>
-        </div>
-      </div>
+      <QuadroCiclos p={p} sel={sel} x={extras} />
+      <Cascata x={extras} falhou={semHist} sel={sel} tocar={alternar} />
       <div className="row" style={{ marginBottom: 10 }}>
         <span className="aviso">Quantas vezes cada dezena saiu nos últimos</span>
         <div className="seg">{JANELAS.map((j) => <button key={j} className={!premium && j !== GRATIS ? 'bloq' : undefined} aria-pressed={janela === j} onClick={() => setJanela(j)} title={!premium && j !== GRATIS ? 'Só no Premium' : undefined}>{!premium && j !== GRATIS ? '🔒 ' : ''}{j === 'todos' ? 'Todos' : j}</button>)}</div>
@@ -93,6 +94,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
               <button className="btn peq" onClick={irJogos}>Montar o jogo com estas dezenas</button>
             </div>
             {sel.length > K && <small className="aviso">Com mais de {K} dezenas não dá para saírem todas juntas (a Quina sorteia {K}). Para ver quantas vezes saíram juntas, marque até {K}.</small>}
+            {erroComp && sel.length <= K && <small className="erro">{erroComp}</small>}
             {comp && comp.dezenas.join() === sel.join() && (
               <>
                 <div className="comparar-janelas">
@@ -138,6 +140,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
           <span className="so-celular"><b>atr</b> = atraso (concursos sem sair)</span>
           <span className="contador-sel" aria-live="polite"><i className="amostra-sel" aria-hidden="true" /> {sel.length} {sel.length === 1 ? 'selecionada' : 'selecionadas'}</span>
         </div>
+        <CombinacoesRecorde x={extras} falhou={semHist} sel={sel} comp={comp && comp.dezenas.join() === sel.join() ? comp : null} />
       </div>
         {p.juntas && (
           <aside className="juntas" aria-label="Dezenas amigas">
