@@ -153,3 +153,23 @@ test('prêmio a partir da resposta da CAIXA', () => {
   assert.deepEqual(p.ordem, [50, 34, 49, 59, 71]);
   assert.equal(p.proximo?.especial, 1017171.28);
 });
+
+test('limites por aparelho: consulta de combinação não entra no limite das pesadas', async () => {
+  const s2 = criarApi(() => ctx, new Assinaturas(join(tmpdir(), `lim-${Date.now()}.json`)), { segredoToken: SEG, segredoWebhook: HOOK, limites: { porMinuto: 6, pesadosPorMinuto: 2 } });
+  await new Promise<void>((ok) => s2.listen(0, ok));
+  const b = `http://127.0.0.1:${(s2.address() as AddressInfo).port}`;
+  const ir = (m: string, p: string, body?: unknown) => fetch(b + p, { method: m, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  try {
+    assert.equal((await ir('GET', '/v1/estudos')).status, 200);
+    assert.equal((await ir('GET', '/v1/estudos')).status, 200);
+    const r = await ir('GET', '/v1/estudos');
+    assert.equal(r.status, 429);
+    assert.equal(r.headers.get('retry-after'), '60');
+    // consulta de combinação é leve: continua respondendo depois do limite das pesadas
+    assert.equal((await ir('POST', '/v1/consulta', { dezenas: [1, 2] })).status, 200);
+    assert.equal((await ir('POST', '/v1/consulta', { dezenas: [1, 3] })).status, 200);
+    // mas conta no limite geral (6 por minuto)
+    assert.equal((await ir('GET', '/v1/saude')).status, 200);
+    assert.equal((await ir('GET', '/v1/saude')).status, 429);
+  } finally { s2.close(); }
+});
