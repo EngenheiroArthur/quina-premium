@@ -44,7 +44,7 @@ Backup técnico feito em **{{DATA_BACKUP}}** (horário de Brasília). Versão do
  │   codigo\  (cópia do GitHub) ──npm run build──► app\ (site pronto: index.html + assets)     │
  │   servidor\src (Node 24 roda .ts direto) ◄── dados\ (resultados, prêmios, convites, uso)    │
  │        │ porta 8789 (localhost)                                                             │
- │        ├──► atalho "Nova Tanabi Premium Quina.lnk" na Área de Trabalho (localhost:8789)     │
+ │        ├──► atalho "Quina - LotoVision.lnk" na Área de Trabalho (localhost:8789)     │
  │        └──► cloudflared (Quick Tunnel, grátis, sem conta) ──► link https://….trycloudflare.com
  │                                                     │ (muda a cada reinício; fica em link.txt)
  │ Tarefas agendadas: Servidor (ao ligar) · Vigiar (10 min) · Atualizar resultados · Backup    │
@@ -78,7 +78,7 @@ Backup técnico feito em **{{DATA_BACKUP}}** (horário de Brasília). Versão do
 | Backups completos antes de cada publicação | `C:\QuinaPremium-backups\antes-*` (scripts: fazer-backup-completo, testar-restauro, voltar-versao) |
 | Backup diário automático dos dados | `C:\Users\Arthur hoppner\OneDrive\Backup Nova Tanabi Premium Quina\<data>` (14 últimos) |
 | Área de Trabalho (OneDrive) | `C:\Users\Arthur hoppner\OneDrive\Área de Trabalho` |
-| Atalhos na Área de Trabalho | `Nova Tanabi Premium Quina.lnk` (localhost:8789) e `Nova Tanabi Premium Quina - link da internet.url` |
+| Atalhos na Área de Trabalho | `Quina - LotoVision.lnk` (localhost:8789) e `Nova Tanabi Premium Quina - link da internet.url` |
 | Extensão do Chrome | `Quina- LotoVision\06 EXTENSÃO QUINA (o Chrome usa esta - não mover)` |
 | **Este backup** | `C:\Users\Arthur hoppner\OneDrive\Área de Trabalho\Quina- LotoVision` |
 | Programas | Node `v24.23.0`, Git `C:\Program Files\Git\cmd\git.exe`, cloudflared `C:\Program Files (x86)\cloudflared\cloudflared.exe` |
