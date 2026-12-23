@@ -1,0 +1,56 @@
+{
+  "app": "Quina Premium (Nova Tanabi Premium · Quina, assinatura LotoVision)",
+  "tipo": "servidor proprio no PC House (Node + React/Vite); NAO e artifact do Claude, sem slug nem db de artifact",
+  "repositorio": "https://github.com/EngenheiroArthur/quina-premium",
+  "ramo": "main",
+  "commit": "2dc085ec994c3066e659b4973c9ff99df604fbec",
+  "instalacao": "C:\\QuinaPremium",
+  "porta": 8789,
+  "portasProibidas": { "8787": "Lotofacil (outro projeto)", "8788": "Mega-Sena (outro projeto)" },
+  "linkPublico": "Cloudflare Quick Tunnel (trycloudflare.com), sem conta, muda a cada reinicio; ver C:\\QuinaPremium\\link.txt",
+  "requisitos": { "node": ">=22.18 (House usa v24.23.0)", "git": "C:\\Program Files\\Git\\cmd\\git.exe", "cloudflared": "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe", "windows": "Agendador de Tarefas (S4U)" },
+  "variaveisServidor": ["PORT", "HOST", "SEGREDO_TOKEN", "SEGREDO_WEBHOOK", "DADOS", "PASTA_APP"],
+  "configJson": ["segredoToken", "segredoWebhook", "porta", "ramo"],
+  "banco": {
+    "pasta": "C:\\QuinaPremium\\dados",
+    "arquivos": {
+      "resultados.json": "historico de concursos (fonte da estatistica)",
+      "premios.json": "rateio oficial e calendario (proximo concurso/data)",
+      "convites.json": "codigos de acesso (admin, VIP com validoAte); UTF-8 sem BOM",
+      "uso.json": "contagem diaria de telas abertas (120 dias)",
+      "situacao-resultados.json": "ultima busca, ultimo oficial, pendencia",
+      "filtros.clg": "base dos filtros (dezenas recalculadas em memoria)",
+      "codinomes.json": "nomes das pedras dos filtros",
+      "plano-gratis.json": "filtros do plano gratis",
+      "acertos-base.json": "base do filtro ACERTO",
+      "matrizes/": "cache de fechamentos (recalculado se faltar)"
+    }
+  },
+  "api": {
+    "publicas": ["GET /v1/saude", "GET /v1/aviso", "GET /v1/painel", "GET /v1/resultado", "GET /v1/resultados", "GET /v1/resultados/ultimo", "GET /v1/historico", "GET /v1/estudos", "GET /v1/filtros", "POST /v1/entrar"],
+    "comLogin": ["GET /v1/conta", "POST /v1/jogos", "POST /v1/analise", "POST /v1/conferir", "POST /v1/consulta", "POST /v1/pergunta", "GET /v1/uso", "POST /v1/uso"],
+    "soAdmin": ["GET /v1/admin/situacao"],
+    "webhook": ["POST /v1/webhooks/revenuecat"],
+    "site": "GET /* serve C:\\QuinaPremium\\app (index.html + assets)"
+  },
+  "telas": ["Painel", "Estudos/Estatistica", "Filtros", "Meus filtros", "Jogos (Faca seu jogo, Reis e Rainhas)", "Simular", "Conferir", "Minhas apostas", "Resultado", "Pergunte", "Verificar garantia", "Impressao/PDF", "Enviar ao carrinho da CAIXA (so computador)", "Conta (Sobre LotoVision)", "Termo"],
+  "fontesResultados": {
+    "oficial": "https://servicebus2.caixa.gov.br/portaldeloterias/api/quina",
+    "conferencia2": "https://loteriascaixa-api.herokuapp.com/api/quina",
+    "conferencia3": "https://api.guidi.dev.br/loteria/quina",
+    "regra": "so entra quando CAIXA e uma conferencia batem; divergencia bloqueia"
+  },
+  "tarefasAgendadas": {
+    "QuinaPremium - Servidor": "ao ligar (1 min), iniciar.ps1, S4U",
+    "QuinaPremium - Vigiar servidor": "a cada 10 min, vigiar.ps1, S4U",
+    "QuinaPremium - Atualizar resultados": "21h30/22h30/23h30 e 9h, atualizar.ps1, S4U",
+    "QuinaPremium - Backup": "10h diario, backup.ps1"
+  },
+  "pwa": { "nome": "Nova Tanabi Premium · Quina", "curto": "NT Quina", "tema": "#0a1a45", "fundo": "#040c24" },
+  "extensaoChrome": {
+    "nome": "Nova Tanabi Premium Quina - Enviar ao carrinho",
+    "versao": "1.0.0",
+    "permissoes": ["storage"],
+    "sites": ["https://www.loteriasonline.caixa.gov.br/*", "http://localhost/*", "http://127.0.0.1/*", "https://*.trycloudflare.com/*"]
+  }
+}

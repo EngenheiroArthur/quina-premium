@@ -1,0 +1,18 @@
+# Quina Premium
+- Antonio fala português. Nunca alterar arquivos da Lotofácil ou da Mega-Sena (só leitura).
+- Entregáveis de estudo em Documentos > Quina Premium: Estudo Quina Nova Tanabi.xlsx, filtros-sugeridos.clg.
+- Arquivos de referência: iCloud > Lotérica > RESULTADOS > 2026 > Novembro > Quina.
+- Regra das 4 linhas: frequência nos últimos 10 concursos (Quina e Mega): L01 ≥3, L02 =2, L03 =1, L04 =0.
+- Antonio preenche os clg à mão (erros esperados).
+- Software: repo github EngenheiroArthur/quina-premium (cópia adaptada do megasena-premium). Instalado no PC HOUSE em C:\QuinaPremium, porta 8789 (Lotofácil 8787, Mega 8788). Link Cloudflare muda ao reiniciar; atual em C:\QuinaPremium\link.txt. 4 tarefas agendadas (boot, resultados seg-sáb 21h30/22h30/23h30, backup diário, watchdog 10 min).
+- [quina-servidor-house.md](quina-servidor-house.md): publicar e conferir no House, links dos 3 apps, verificação completa. Inclui a REGRA FIXA: toda conferência confirma app apto e se o link dos clientes mudou.
+- [verificacao-filtros-quina.md](verificacao-filtros-quina.md): conferir se os filtros do corte estavam em dia antes de apostar ("PODE APOSTAR / GERE DE NOVO").
+- [lotovision-marca.md](lotovision-marca.md): marca LotoVision na Quina, proposta, plano de backup e status da aprovação.
+- [extensao-carrinho-quina.md](extensao-carrinho-quina.md): extensão Chrome/Edge que põe os jogos no carrinho da CAIXA, status e testes.
+- Verificações e relatórios: só da Quina Premium. Não checar nem citar Lotofácil/Mega (pedido do Antonio 07/12). A mensagem do cliente com os 3 links é exceção só se ele pedir.
+- Antonio quer a estatística só com concursos regulares, sem os especiais (São João, Friday/Black). Os especiais usam a mesma numeração da CAIXA (ex.: 7051, 7173), e tirá-los faz o app divergir do CoLoGa. DECIDIDO 07/12 (final): especiais entram no banco e na estatística como normais (igual à numeração CAIXA/CoLoGa); o vigia só precisa buscar também nos dias de sorteio especial. Vigia busca pelo calendário da CAIXA (PR 5).
+- Papel do Antonio: os clientes geram os jogos; nossa função é manter a Quina Premium no ar e com resultados atualizados (a estatística depende disso). No Desktop, não mover pastas dele: fazer cópia na pasta "QUINA PREMIUM - NÃO EXCLUIR".
+- Horários (Antonio 13/12, PR 14 publicado): sorteio seg-sáb 21h, domingo 11h. Vigia começa a buscar 30 min depois (21h30 / dom 11h30 / 24-12 17h30) e repete a cada 10 min; aviso de atraso só 1h30 após o sorteio. 7185 (13/12) entrou à mão às 15h35.
+- Filtros (13/12, PR 15 publicado; PR 13 fechado): 85→54 filtros, todos ≥95% em 300/1000; Reis 52,0/81,8/93,6/97,8%. Rubi 1–5, Fluorita 0–4 (ficam no grátis). Quadrantes: Calcita, Morganita, Aragonita, Selenita. Arthur 02 Jeremejevita, 09 Bixbita. PDFs finais em quina/*-2026-12-13.pdf. Atenção: atualizar-codigo.ps1 roda a versão antiga de si mesmo — às vezes precisa rodar 2x.
+- 21/12/2026: PR 16 (2dc085e) publicado: Estatística com ciclos lado a lado, equalizador e recordes (ver estatistica-ciclos-quina.md).
+- 23/12/2026: Antonio pediu tudo da Quina em UMA pasta no Desktop, "Quina- LotoVision"; fora dela só o atalho do app.
