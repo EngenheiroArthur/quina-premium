@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// Envia os jogos escolhidos para a extensão "Nova Tanabi Premium Quina - Enviar ao carrinho" (pasta extensao/).
+// Envia os jogos escolhidos para a extensão "Quina-Vision - Enviar ao carrinho" (pasta extensao/).
 // A extensão guarda os jogos e, no site Loterias Online da CAIXA, marca um por um no volante da Quina
 // e clica em "Colocar no Carrinho". O app nunca vê login, senha nem pagamento do jogador.
 // Os nomes das mensagens são próprios da Quina, para não se misturar com a extensão da Lotofácil.
@@ -51,7 +51,7 @@ export function EnviarCaixa({ jogos }: { jogos: number[][] }) {
     if (!r) { setTemExt(false); setAjuda(true); return; }
     if (!r.ok) { setMsg('Nenhum jogo válido para enviar (cada jogo da Quina precisa ter de 5 a 15 dezenas, de 01 a 80).'); return; }
     window.open(URL_QUINA, '_blank', 'noopener');
-    setMsg(`${r.qtd!.toLocaleString('pt-BR')} ${r.qtd === 1 ? 'jogo entregue' : 'jogos entregues'} à extensão${r.recusados ? ` (${r.recusados} ${r.recusados === 1 ? 'ignorado' : 'ignorados'})` : ''}. Na aba da CAIXA que abriu: entre na sua conta (depois do login a extensão volta sozinha para a Quina) e clique em "Colocar no carrinho" no quadro da Nova Tanabi. Depois confira o carrinho e pague no próprio site da CAIXA.`);
+    setMsg(`${r.qtd!.toLocaleString('pt-BR')} ${r.qtd === 1 ? 'jogo entregue' : 'jogos entregues'} à extensão${r.recusados ? ` (${r.recusados} ${r.recusados === 1 ? 'ignorado' : 'ignorados'})` : ''}. Na aba da CAIXA que abriu: entre na sua conta (depois do login a extensão volta sozinha para a Quina) e clique em "Colocar no carrinho" no quadro da Quina-Vision. Depois confira o carrinho e pague no próprio site da CAIXA.`);
   };
 
   return (
@@ -65,16 +65,16 @@ export function EnviarCaixa({ jogos }: { jogos: number[][] }) {
         <button className="btn" onClick={enviar} disabled={enviando || !jogos.length}>{enviando ? 'Enviando…' : 'Enviar ao carrinho da CAIXA'}</button>
         <button className="btn alt" onClick={() => setAjuda((a) => !a)} aria-expanded={ajuda}>Como funciona?</button>
       </div>
-      {temExt && <p className="aviso">Extensão Nova Tanabi Quina encontrada neste navegador.</p>}
+      {temExt && <p className="aviso">Extensão Quina-Vision - Enviar ao carrinho encontrada neste navegador.</p>}
       {msg && <p className="aviso" role="status">{msg}</p>}
       {ajuda && (
         <div className="aviso" style={{ marginTop: 8 }}>
-          {!temExt && <p className="erro">A extensão Nova Tanabi Quina não foi encontrada neste navegador.</p>}
+          {!temExt && <p className="erro">A extensão Quina-Vision - Enviar ao carrinho não foi encontrada neste navegador.</p>}
           <ol style={{ paddingLeft: 18, margin: '6px 0' }}>
-            <li>Instale a extensão <b>Nova Tanabi Premium Quina - Enviar ao carrinho</b> no Chrome ou no Edge do computador (peça o arquivo à Lotérica Nova Tanabi enquanto a extensão não estiver nas lojas).</li>
+            <li>Instale a extensão <b>Quina-Vision - Enviar ao carrinho</b> no Chrome ou no Edge do computador (peça o arquivo à Lotérica Nova Tanabi enquanto a extensão não estiver nas lojas).</li>
             <li>Volte aqui e clique em <b>Enviar ao carrinho da CAIXA</b>.</li>
             <li>Na aba da CAIXA, entre na sua conta. A extensão leva você direto para a Quina.</li>
-            <li>Clique em <b>Colocar no carrinho</b> no quadro da Nova Tanabi, no canto de baixo da tela.</li>
+            <li>Clique em <b>Colocar no carrinho</b> no quadro da Quina-Vision, no canto de baixo da tela.</li>
             <li>Confira o carrinho e pague no site da CAIXA.</li>
           </ol>
           <p>Sem a extensão, você também pode usar <b>Copiar</b> ou <b>Baixar jogos (.txt)</b> e colar na janelinha da extensão.</p>

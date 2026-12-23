@@ -1,4 +1,4 @@
-// Nova Tanabi Premium Quina - coloca no carrinho do Loterias Online da CAIXA os jogos guardados pela extensão.
+// Quina-Vision - coloca no carrinho do Loterias Online da CAIXA os jogos guardados pela extensão.
 // Faz o mesmo que o jogador faria com o mouse: limpa o volante, ajusta a quantidade de números,
 // marca as dezenas e clica em "Colocar no Carrinho", um jogo por vez. Nunca mexe em login, senha
 // nem pagamento: quem confere e paga o carrinho é o próprio jogador.
@@ -140,8 +140,8 @@
     if (fechado && estado !== 'enviando') return;
     if (!host) criarPainel();
     var qtd = fila ? fila.jogos.length : 0;
-    var html = '<style>' + CSS + '</style><div class="p" role="dialog" aria-label="Nova Tanabi Premium Quina">' +
-      '<div class="t"><img alt="" src="' + chrome.runtime.getURL('icone-48.png') + '">Nova Tanabi Premium Quina<button class="x" data-a="fechar" title="Esconder">×</button></div>';
+    var html = '<style>' + CSS + '</style><div class="p" role="dialog" aria-label="Quina-Vision - Enviar ao carrinho">' +
+      '<div class="t"><img alt="" src="' + chrome.runtime.getURL('icone-48.png') + '">Quina-Vision - Enviar ao carrinho<button class="x" data-a="fechar" title="Esconder">×</button></div>';
     if (qtd) {
       html += '<div><b>' + qtd + '</b> jogo(s) esperando para ir ao carrinho' + (enviadosAgora ? ' (' + enviadosAgora + ' já foram)' : '') + '.</div>';
       html += '<div class="j">' + fila.jogos.slice(0, 3).map(function (j) { return j.map(NTQuina.p2).join(' '); }).join('<br>') + (qtd > 3 ? '<br>…' : '') + '</div>';

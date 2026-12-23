@@ -1,4 +1,4 @@
-// Nova Tanabi Premium Quina - ponte entre o app e a extensão.
+// Quina-Vision - ponte entre o app e a extensão.
 // Roda nas páginas do app. Só recebe jogos; nunca lê nada da página nem da conta do jogador.
 // Usa nomes próprios da Quina, para não se misturar com a extensão da Lotofácil se as duas estiverem instaladas.
 (function () {

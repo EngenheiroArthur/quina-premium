@@ -1,4 +1,4 @@
-# Quina Premium · Estudos para Quina
+# Quina-Vision · Estudos para Quina
 
 App de estudos e geração de jogos da Quina da Lotérica Nova Tanabi, na mesma metodologia do Nova Tanabi Premium (Lotofácil) e do MegaSena Premium. Projeto independente: não usa nem altera nada dos outros dois.
 
