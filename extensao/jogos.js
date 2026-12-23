@@ -1,4 +1,4 @@
-// Nova Tanabi Premium Quina - leitura e conferência dos jogos (usado pela ponte, pelo site da CAIXA e pela janelinha).
+// Quina-Vision - leitura e conferência dos jogos (usado pela ponte, pelo site da CAIXA e pela janelinha).
 // Um jogo da Quina tem de 5 a 15 dezenas diferentes, de 1 a 80.
 var NTQuina = (function () {
   var MIN = 5, MAX = 15, MAIOR = 80;

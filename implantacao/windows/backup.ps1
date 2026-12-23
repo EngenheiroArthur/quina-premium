@@ -1,4 +1,4 @@
-# Cópia de segurança diária dos dados do Nova Tanabi Premium (Quina) (convites, histórico, assinaturas).
+# Cópia de segurança diária dos dados do Quina-Vision (convites, histórico, assinaturas).
 # O config.json (segredos) NÃO vai para a nuvem; se ele se perder, basta gerar outro (todos entram de novo com o código).
 # Guarda no OneDrive (fica salvo também na nuvem) e mantém as últimas 14 cópias.
 # As matrizes não entram: são recalculadas sozinhas se faltarem.

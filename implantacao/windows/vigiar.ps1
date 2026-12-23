@@ -36,9 +36,9 @@ function Area-De-Trabalho {
 # grava o registro do link (link.txt) e os atalhos; cada parte tem seu próprio try: uma falha aqui nunca derruba a rotina
 function Registrar-Link([string]$link, [string]$log) {
   try { [IO.File]::WriteAllText("$raiz\link.txt", $link) } catch { Anotar $log "ERRO ao gravar link.txt: $($_.Exception.Message)" }
-  $url = "[InternetShortcut]`r`nURL=$link`r`n"
+  $url = "[InternetShortcut]`r`nURL=$link`r`nIconFile=$raiz\quina-vision.ico`r`nIconIndex=0`r`n"
   try { [IO.File]::WriteAllText("$raiz\Quina - link da internet.url", $url) } catch { Anotar $log "ERRO ao gravar o atalho na pasta: $($_.Exception.Message)" }
-  try { $d = Area-De-Trabalho; if ($d) { [IO.File]::WriteAllText("$d\Nova Tanabi Premium Quina - link da internet.url", $url) } else { Anotar $log 'não achei a Área de Trabalho para o atalho do link' } } catch { Anotar $log "ERRO ao gravar o atalho na Área de Trabalho: $($_.Exception.Message)" }
+  try { $d = Area-De-Trabalho; if ($d) { [IO.File]::WriteAllText("$d\Quina-Vision - link da internet.url", $url) } else { Anotar $log 'não achei a Área de Trabalho para o atalho do link' } } catch { Anotar $log "ERRO ao gravar o atalho na Área de Trabalho: $($_.Exception.Message)" }
 }
 function Ligar-Servidor([string]$log) {
   $env:SEGREDO_TOKEN = $cfg.segredoToken; $env:SEGREDO_WEBHOOK = $cfg.segredoWebhook
@@ -84,6 +84,15 @@ function Cuidar-Link {
     Anotar $L "o link $(if ($link) { $link } else { '(sem registro)' }) não respondeu e ninguém cuidava dele; liguei o iniciar.ps1 -SoTunel (o link muda)"
   }
 }
+# atalho do link com o nome antigo (gravado por um iniciar.ps1 que já estava ligado antes da troca de nome): refaz com o nome novo
+function Trocar-Atalho-Antigo {
+  $d = Area-De-Trabalho; if (-not $d) { return }
+  $velho = "$d\Nova Tanabi Premium Quina - link da internet.url"
+  if (-not (Test-Path -LiteralPath $velho) -or -not (Test-Path "$raiz\link.txt")) { return }
+  Registrar-Link ([IO.File]::ReadAllText("$raiz\link.txt")).Trim() $L
+  if (Test-Path -LiteralPath "$d\Quina-Vision - link da internet.url") { Remove-Item -LiteralPath $velho -Force; Anotar $L 'atalho do link refeito com o nome Quina-Vision' }
+}
+try { Trocar-Atalho-Antigo } catch { Anotar $L "erro ao trocar o atalho antigo: $($_.Exception.Message)" }
 try { Cuidar-Link } catch { Anotar $L "erro ao cuidar do link: $($_.Exception.Message)" }
 
 # ---- resultados pelo calendário da CAIXA ----

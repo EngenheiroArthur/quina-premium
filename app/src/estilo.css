@@ -4,7 +4,7 @@ body{margin:0;background:radial-gradient(ellipse at top,#0b1e55,var(--bg) 60%) f
 button{font:inherit;cursor:pointer}
 .top{position:sticky;top:0;z-index:5;background:rgba(4,9,23,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
 .top img{width:36px;height:36px;border-radius:9px}
-.top b{font-size:18px}.top span{margin-left:auto;font-size:13px;color:var(--mut)}
+.top b{font-size:18px;line-height:1.15}.top b small{display:block;font-size:11px;font-weight:600;color:var(--mut)}.top span{margin-left:auto;font-size:13px;color:var(--mut)}
 .badge{background:linear-gradient(#ffe27a,var(--g));color:#0a152a;border-radius:20px;padding:2px 10px;font-weight:800;font-size:12px}
 main{max-width:980px;margin:0 auto;padding:16px 16px 96px}
 h1{font-size:24px;margin:4px 0 4px}.sub{color:var(--mut);margin:0 0 16px;font-size:14px}

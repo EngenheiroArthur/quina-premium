@@ -252,13 +252,13 @@ export function criarApi(ctx: () => Contexto, assinaturas: Assinaturas, cfg: Con
         return responder(res, 200, { ok: true });
       }
       default:
-        if ((req.method === 'GET' || req.method === 'HEAD') && cfg.pastaApp && !url.pathname.startsWith('/v1/')) return servirApp(url.pathname, res);
+        if ((req.method === 'GET' || req.method === 'HEAD') && cfg.pastaApp && !url.pathname.startsWith('/v1/')) return servirApp(url.pathname, res, req.headers.host);
         throw new ErroHttp(404, 'rota não encontrada');
     }
   }
 
   const TIPOS: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.ico': 'image/x-icon', '.pdf': 'application/pdf' };
-  async function servirApp(caminho: string, res: ServerResponse) {
+  async function servirApp(caminho: string, res: ServerResponse, host = '') {
     const raiz = resolve(cfg.pastaApp!);
     let decodificado: string;
     try { decodificado = decodeURIComponent(caminho); } catch { throw new ErroHttp(404, 'não encontrado'); }
@@ -267,6 +267,8 @@ export function criarApi(ctx: () => Contexto, assinaturas: Assinaturas, cfg: Con
     let dados: Buffer;
     try { dados = await readFile(alvo); } catch { alvo = resolve(raiz, 'index.html'); dados = await readFile(alvo); }
     const ext = extname(alvo);
+    // prévia do link (WhatsApp etc.): a imagem precisa do endereço completo, e o link público muda quando o túnel reinicia
+    if (ext === '.html' && /^[a-z0-9-]+\.trycloudflare\.com$/.test(host)) dados = Buffer.from(dados.toString('utf8').replace('content="icone-512.png', `content="https://${host}/icone-512.png`));
     res.writeHead(200, { ...PROTECAO, 'content-type': TIPOS[ext] ?? 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=3600' });
     res.end(dados);
   }
