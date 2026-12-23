@@ -90,7 +90,7 @@ try { [IO.Compression.ZipFileExtensions]::ExtractToFile(($za.Entries | Where-Obj
 $link = ([IO.File]::ReadAllText("$R\link.txt")).Trim()
 $shaLocal = ''; $shaLink = ''
 try { Invoke-WebRequest 'http://localhost:8789/' -UseBasicParsing -OutFile "$X\local.html"; $shaLocal = Sha "$X\local.html" } catch { $shaLocal = "ERRO $($_.Exception.Message)" }
-try { Invoke-WebRequest "$link/" -UseBasicParsing -OutFile "$X\link.html"; $h = [IO.File]::ReadAllText("$X\link.html").Replace("content=`"$link/icone-512", 'content="icone-512'); [IO.File]::WriteAllText("$X\link.html", $h, $sem); $shaLink = Sha "$X\link.html"   # o servidor completa o endereco da imagem da previa } catch { $shaLink = "ERRO $($_.Exception.Message)" }
+try { Invoke-WebRequest "$link/" -UseBasicParsing -OutFile "$X\link.html"; $h = [IO.File]::ReadAllText("$X\link.html").Replace("content=`"$link/icone-512", 'content="icone-512'); [IO.File]::WriteAllText("$X\link.html", $h, $sem); $shaLink = Sha "$X\link.html" } catch { $shaLink = "ERRO $($_.Exception.Message)" }
 $shaZip = Sha "$X\zip.html"
 Remove-Item $X -Recurse -Force
 $igual = ($shaZip -eq $shaPub) -and ($shaLocal -eq $shaPub) -and ($shaLink -eq $shaPub)
