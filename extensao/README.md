@@ -1,4 +1,4 @@
-# Extensão "Nova Tanabi Premium Quina - Enviar ao carrinho"
+# Extensão "Quina-Vision - Enviar ao carrinho"
 
 Leva os jogos gerados no app da Quina para o carrinho do site **Loterias Online da CAIXA**
 (https://www.loteriasonline.caixa.gov.br). Funciona no Chrome e no Edge do computador
@@ -23,7 +23,7 @@ duas podem ficar instaladas juntas sem uma pegar os jogos da outra.
    cai na página inicial, a extensão leva direto para a Quina (`#/quina`). Isso só vale logo
    que a página abre (12 s) e até 1 hora depois de o app enviar os jogos; se o jogador clicar
    em **Início** depois, a extensão não o tira de lá.
-3. No volante da Quina aparece o quadro da Nova Tanabi (`caixa.js`, canto inferior esquerdo).
+3. No volante da Quina aparece o quadro da Quina-Vision (`caixa.js`, canto inferior esquerdo).
    Ao clicar em **Colocar no carrinho**, para cada jogo: Limpar Volante, ajustar a quantidade
    de números (5 a 15), marcar as dezenas, conferir as marcadas e clicar em **Colocar no Carrinho**.
    As Teimosinhas ficam como o jogador deixou.
@@ -49,7 +49,7 @@ Chrome: `chrome://extensions` · Edge: `edge://extensions` → ligar *Modo do de
 
 ## Publicar nas lojas
 
-Gerar o pacote: `./empacotar.sh` (cria `nt-quina-extensao-<versão>.zip`). A cada nova versão,
+Gerar o pacote: `./empacotar.sh` (cria `quina-vision-extensao-<versão>.zip`). A cada nova versão,
 subir `version` no `manifest.json`.
 
 - **Chrome Web Store**: https://chrome.google.com/webstore/devconsole — taxa única de US$ 5

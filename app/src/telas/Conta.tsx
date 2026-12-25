@@ -21,7 +21,7 @@ export function Conta({ premium }: { premium: boolean }) {
   // o manual em PDF fica em app/public/manual.pdf; enquanto não existir, o botão mostra "em breve"
   const [temManual, setTemManual] = useState(false);
   useEffect(() => { fetch('manual.pdf', { method: 'HEAD' }).then((r) => setTemManual(r.ok && (r.headers.get('content-type') ?? '').includes('pdf'))).catch(() => {}); }, []);
-  const assunto = encodeURIComponent('Suporte - Nova Tanabi Premium (Quina)');
+  const assunto = encodeURIComponent('Suporte - Quina-Vision');
   const corpo = encodeURIComponent(`Olá! Preciso de ajuda com o app.\n\nDescreva aqui sua dúvida ou problema:\n\n\n---\nAparelho: ${navigator.userAgent}`);
   const sair = () => { definirToken(null); location.reload(); };
   return (
@@ -58,7 +58,7 @@ export function Conta({ premium }: { premium: boolean }) {
       <SobreLotoVision />
       {!premium && (
         <div className="card" style={{ borderColor: 'var(--g)' }}>
-          <h3 style={{ marginTop: 0 }}>Nova Tanabi Premium</h3>
+          <h3 style={{ marginTop: 0 }}>Quina-Vision Premium</h3>
           <ul>{VANTAGENS.map((v) => <li key={v}>{v}</li>)}</ul>
           <p><b>R$ 19,90 por mês</b> ou R$ 149,90 por ano, com 7 dias grátis.</p>
           <button className="btn" disabled>Assinar (em breve)</button>

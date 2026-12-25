@@ -94,16 +94,45 @@ export function escolherInteligente(jogos: number[][], n: number, aleatorio = Ma
 /** Quantas vezes cada dezena aparece numa lista de jogos (1..80). */
 export const frequencia = (jogos: number[][]) => { const f = Array(DEZ + 1).fill(0); for (const j of jogos) for (const d of j) f[d]++; return f; };
 
-// ---- Minhas apostas (guardadas só neste aparelho) ----
+// ---- Minhas apostas (guardadas só neste aparelho, nada vai para o servidor) ----
 export interface ApostaSalva { nome: string; quando: string; cartao: number[]; meta: { total: number; fixas: number } | null; matriz: 'quina' | 'quadra' | 'terno'; tol: number; usarFiltros: boolean; jogos?: number[][] }
 const CHAVE = 'ntq-apostas';
-export const lerApostas = (): ApostaSalva[] => { try { return JSON.parse(localStorage.getItem(CHAVE) ?? '[]'); } catch { return []; } };
-export function salvarAposta(a: ApostaSalva): string | null {
-  const lista = [a, ...lerApostas().filter((x) => x.nome !== a.nome)].slice(0, 20);
-  try { localStorage.setItem(CHAVE, JSON.stringify(lista)); return null; }
-  catch { try { localStorage.setItem(CHAVE, JSON.stringify(lista.map((x, i) => (i ? { ...x, jogos: undefined } : x)))); return 'Guardei a montagem, mas os jogos antigos foram tirados para caber no aparelho.'; } catch { return 'Não consegui guardar neste aparelho.'; } }
+/** Quantos jogos (montagens) cada plano guarda. As apostas de cada jogo não têm limite (até o máximo de uma lista do app). */
+export const LIMITE_JOGOS_SALVOS = { gratis: 1, premium: 5 } as const;
+export const limiteSalvos = (premium: boolean) => (premium ? LIMITE_JOGOS_SALVOS.premium : LIMITE_JOGOS_SALVOS.gratis);
+// Formato compacto: cada aposta de 5 dezenas vira 5 letras (uma por dezena). 20.000 apostas ocupam ~100 mil letras.
+const ALFA = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-./:;<=>?@[]^_{|}~';
+export const compactar = (jogos: number[][]): string | null => (jogos.every((j) => j.length === POR_JOGO && j.every((d) => Number.isInteger(d) && d >= 1 && d <= DEZ)) ? jogos.map((j) => j.map((d) => ALFA[d - 1]).join('')).join('') : null);
+export const descompactar = (t: string): number[][] => { const r: number[][] = []; for (let i = 0; i + POR_JOGO <= t.length; i += POR_JOGO) r.push(Array.from(t.slice(i, i + POR_JOGO), (c) => ALFA.indexOf(c) + 1)); return r; };
+type Gravada = Omit<ApostaSalva, 'jogos'> & { jogos?: number[][]; jc?: string };
+const gravar = (a: ApostaSalva): Gravada => { if (!a.jogos) return a; const jc = compactar(a.jogos); return jc === null ? a : { ...a, jogos: undefined, jc }; };
+export const lerApostas = (): ApostaSalva[] => {
+  try { return (JSON.parse(localStorage.getItem(CHAVE) ?? '[]') as Gravada[]).map(({ jc, ...a }) => (jc ? { ...a, jogos: descompactar(jc) } : a)); } catch { return []; }
+};
+/** Guarda (ou substitui, se tiver o mesmo nome). Devolve null se deu certo, ou o motivo de não ter guardado. */
+export function salvarAposta(a: ApostaSalva, limite = Infinity): string | null {
+  const atuais = lerApostas();
+  const outras = atuais.filter((x) => x.nome !== a.nome);
+  if (outras.length >= limite) return `Você já tem ${outras.length} ${outras.length === 1 ? 'jogo guardado' : 'jogos guardados'} (limite do seu plano: ${limite}). Apague um para guardar outro, ou use o mesmo nome para substituir.`;
+  try { localStorage.setItem(CHAVE, JSON.stringify([a, ...outras].map(gravar))); return null; }
+  catch { return 'Não coube no armazenamento deste aparelho. Apague um jogo guardado e tente de novo.'; }
 }
-export const apagarAposta = (nome: string) => { try { localStorage.setItem(CHAVE, JSON.stringify(lerApostas().filter((x) => x.nome !== nome))); } catch { /* sem armazenamento */ } };
+export const apagarAposta = (nome: string) => { try { localStorage.setItem(CHAVE, JSON.stringify(lerApostas().filter((x) => x.nome !== nome).map(gravar))); } catch { /* sem armazenamento */ } };
+
+// ---- Conferir: quantos acertos cada aposta fez num resultado ----
+export interface Conferencia { faixas: Record<number, number>; melhor: number; melhores: number[][]; jogos: number }
+export function conferirApostas(jogos: number[][], dezenas: number[]): Conferencia {
+  const [rl, rm, rh] = mascara(dezenas);
+  const faixas: Record<number, number> = { 2: 0, 3: 0, 4: 0, 5: 0 };
+  let melhor = -1, melhores: number[][] = [];
+  for (const j of jogos) {
+    const [l, m, h] = mascara(j);
+    const a = pc(l & rl) + pc(m & rm) + pc(h & rh);
+    if (a >= 2) faixas[Math.min(a, 5)]++;
+    if (a > melhor) { melhor = a; melhores = [j]; } else if (a === melhor && melhores.length < 5) melhores.push(j);
+  }
+  return { faixas, melhor: Math.max(0, melhor), melhores, jogos: jogos.length };
+}
 
 // ---- Meus filtros: filtros simples escolhidos pelo próprio jogador (não têm nada a ver com as Pedras) ----
 const PRIMOS = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79]);

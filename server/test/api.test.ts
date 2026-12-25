@@ -59,6 +59,13 @@ test('código errado não entra; conta mostra o plano', async () => {
   assert.equal((await call('GET', '/v1/conta', undefined, gratis)).json.premium, false);
 });
 
+test('aviso para os clientes: público e sem motivo', async () => {
+  const r = await call('GET', '/v1/aviso');
+  assert.equal(r.status, 200);
+  assert.equal(typeof r.json.aguardando, 'boolean');
+  assert.equal(r.json.motivo, undefined);
+});
+
 test('aviso da busca de resultados: só a administração vê', async () => {
   assert.equal((await call('GET', '/v1/admin/situacao', undefined, gratis)).status, 403);
   assert.equal((await call('GET', '/v1/admin/situacao')).status, 401);
@@ -70,7 +77,7 @@ test('aviso da busca de resultados: só a administração vê', async () => {
 
 test('filtros: só codinome e cobertura, nunca o nome real', async () => {
   const f = (await call('GET', '/v1/filtros', undefined, gratis)).json;
-  assert.ok(f.length > 50);
+  assert.equal(f.length, 54);
   const texto = JSON.stringify(f);
   for (const nome of ['ARTHUR', 'ACERTO', 'CICLO', 'MEDIA', 'LINHAS']) assert.ok(!texto.includes(nome), nome);
   assert.equal(f.filter((x: any) => x.liberado).length, 16);
@@ -157,4 +164,24 @@ test('prêmio a partir da resposta da CAIXA', () => {
   assert.deepEqual(p.faixas.map((f) => f.acertos), [5, 4, 3, 2]);
   assert.deepEqual(p.ordem, [50, 34, 49, 59, 71]);
   assert.equal(p.proximo?.especial, 1017171.28);
+});
+
+test('limites por aparelho: consulta de combinação não entra no limite das pesadas', async () => {
+  const s2 = criarApi(() => ctx, new Assinaturas(join(tmpdir(), `lim-${Date.now()}.json`)), { segredoToken: SEG, segredoWebhook: HOOK, limites: { porMinuto: 6, pesadosPorMinuto: 2 } });
+  await new Promise<void>((ok) => s2.listen(0, ok));
+  const b = `http://127.0.0.1:${(s2.address() as AddressInfo).port}`;
+  const ir = (m: string, p: string, body?: unknown) => fetch(b + p, { method: m, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  try {
+    assert.equal((await ir('GET', '/v1/estudos')).status, 200);
+    assert.equal((await ir('GET', '/v1/estudos')).status, 200);
+    const r = await ir('GET', '/v1/estudos');
+    assert.equal(r.status, 429);
+    assert.equal(r.headers.get('retry-after'), '60');
+    // consulta de combinação é leve: continua respondendo depois do limite das pesadas
+    assert.equal((await ir('POST', '/v1/consulta', { dezenas: [1, 2] })).status, 200);
+    assert.equal((await ir('POST', '/v1/consulta', { dezenas: [1, 3] })).status, 200);
+    // mas conta no limite geral (6 por minuto)
+    assert.equal((await ir('GET', '/v1/saude')).status, 200);
+    assert.equal((await ir('GET', '/v1/saude')).status, 429);
+  } finally { s2.close(); }
 });

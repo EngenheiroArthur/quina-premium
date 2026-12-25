@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Atrasada, type Consulta, type Geral, type Premio } from '../api';
+import { api, type AvisoCliente, type Atrasada, type Consulta, type Geral, type Premio } from '../api';
 import { Aviso, Mini, p2, TODAS, K, faixaPremio } from '../comum';
 
 // Painel estatístico: a tela que a pessoa abre todo dia para ver o ciclo, o último concurso,
@@ -69,6 +69,12 @@ export function Painel({ irJogos }: { irJogos: () => void }) {
   const chave = (d: number[]) => d.join('-');
 
   useEffect(() => { api.painel().then(setG).catch((e) => setErro((e as Error).message)); }, []);
+  // aviso calmo só quando o resultado oficial atrasa; some sozinho quando o resultado entra
+  const [aviso, setAviso] = useState<AvisoCliente | null>(null);
+  useEffect(() => {
+    const ver = () => api.aviso().then(setAviso).catch(() => {});
+    ver(); const t = setInterval(ver, 2 * 60e3); return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     lista.filter((d) => !acomp[chave(d)]).forEach((d) => api.consulta(d).then((c) => setAcomp((o) => ({ ...o, [chave(d)]: c }))).catch(() => {}));
   }, [lista]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -88,6 +94,12 @@ export function Painel({ irJogos }: { irJogos: () => void }) {
     <>
       <h1>Painel Quina</h1>
       <p className="sub">Resultados e estatísticas atualizados automaticamente logo após cada sorteio da CAIXA. Concurso {g.concurso} · {g.data}</p>
+      {aviso?.aguardando && (
+        <div className="aviso-cliente" role="status">
+          <b>Aguardando o resultado oficial</b>
+          <p>O app está aguardando a CAIXA divulgar o resultado oficial do concurso {aviso.concurso}{aviso.sorteio ? ` (sorteio de ${aviso.sorteio})` : ''}. Assim que sair, o Painel e as estatísticas são atualizados automaticamente. Até lá, os números mostrados são do concurso {g.concurso}.</p>
+        </div>
+      )}
 
       {g.premio && <CartaoPremio p={g.premio} concurso={g.concurso} />}
 

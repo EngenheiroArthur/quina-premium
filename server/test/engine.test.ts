@@ -5,6 +5,7 @@ import { csnOf, stats, toMask, toNums, TOTAL, Cnk, inter } from '../src/engine/b
 import { run, falhas, contarAcertos, indexar, SEM_FILTROS } from '../src/engine/generate.ts';
 import { parseClg, autoUpdate, compile, toClg, dezenasDinamicas, maxPorTamanho } from '../src/filters/clg.ts';
 import { backtest } from '../src/studies/backtest.ts';
+import { LINHAS_AUTO } from '../src/api/contexto.ts';
 
 const url = (p: string) => new URL(p, import.meta.url);
 const R: number[][] = JSON.parse(readFileSync(url('../data/resultados.json'), 'utf8')).map((r: any) => r.dezenas);
@@ -82,11 +83,43 @@ test('L00 a L04 dividem as 80 dezenas pelas vezes nos últimos 10', () => {
   }
 });
 
-test('faixa automática das linhas pelo tamanho (97,5%)', () => {
-  for (const n of [1, 5, 10, 20, 40, 60]) { const m = maxPorTamanho(n, 0.975); assert.ok(m >= 1 && m <= 5, `${n}: ${m}`); }
-  const f = parseClg(clgDados); autoUpdate(f, R, base, { linhasAuto: 0.975 });
+test('faixa automática das linhas pelo tamanho (95%)', () => {
+  for (const n of [1, 5, 10, 20, 40, 60]) { const m = maxPorTamanho(n, LINHAS_AUTO); assert.ok(m >= 1 && m <= 5, `${n}: ${m}`); }
+  const f = parseClg(clgDados); autoUpdate(f, R, base, { linhasAuto: LINHAS_AUTO });
   const l = (nome: string) => f.find((x) => x.name === nome)!;
-  for (const nome of ['L01', 'L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, 0.975));
+  for (const nome of ['L02', 'L03', 'L04', 'CICLO']) assert.equal(l(nome).max, maxPorTamanho(l(nome).nums!.length, LINHAS_AUTO));
+});
+
+test('filtros da Quina (13/12/2026): recalibrados pelos 95%, 54 filtros, nomes das pedras do dicionário', () => {
+  const f = parseClg(clgDados), nomes = f.map((x) => x.name);
+  assert.equal(nomes.length, 54);
+  for (const fora of ['Q1', 'LADO MIOLO 1', 'MULTIPLOS 3', 'L01', 'LADO SUPERIOR', 'ARTHUR 01', 'ARTHUR 10', 'ARTHUR 18', 'ARTHUR 23']) assert.ok(!nomes.includes(fora), fora);
+  for (const dentro of ['TOP 60', 'DOW 60', 'MEDIA ZERO', 'AMPLITUDE', 'QUADRANTE 1', 'QUADRANTE 4']) assert.ok(nomes.includes(dentro), dentro);
+  for (let i = 1; i <= 8; i++) assert.ok(nomes.includes(`LINHAS ${i}`), `LINHAS ${i}`);
+  for (let k = 0; k <= 5; k++) assert.ok(nomes.includes(`ACERTO ${k}`), `ACERTO ${k}`);
+  const soma = f.find((x) => x.name === 'SOMA DEZENAS')!, csn = f.find((x) => x.name === 'CSN')!, amp = f.find((x) => x.name === 'AMPLITUDE')!;
+  assert.deepEqual([soma.min, soma.max, csn.min, csn.max, amp.kind, amp.min, amp.max], [105, 300, 480000, 23560000, 'amp', 26, 79]);
+  const imp = f.find((x) => x.name === 'IMPARES')!, esq = f.find((x) => x.name === 'LADO ESQUERDO')!;
+  assert.deepEqual([imp.min, imp.max, esq.min, esq.max], [1, 5, 0, 4]);
+  const gratis: string[] = JSON.parse(readFileSync(url('../data/plano-gratis.json'), 'utf8'));
+  assert.equal(gratis.length, 16);
+  assert.ok(gratis.every((g) => nomes.includes(g)), 'plano grátis só com filtros que existem');
+  const cod: Record<string, string> = JSON.parse(readFileSync(url('../data/codinomes.json'), 'utf8'));
+  assert.ok(nomes.every((n) => cod[n]), 'toda pedra tem nome');
+  assert.equal(new Set(Object.values(cod)).size, Object.keys(cod).length, 'nomes sem repetir');
+  assert.deepEqual([cod['SOMA DEZENAS'], cod['CSN'], cod['ACERTO 5'], cod['TOP 60'], cod['MEDIA ZERO']], ['Labradorita', 'Pirita', 'Heliotrópio', 'Wulfenita', 'Rodonita']);
+});
+
+test('MÉDIA ZERO: faixa automática de 95% e grupo pequeno não conta (como na Mega)', () => {
+  const f = parseClg('MEDIA ZERO | 00 | 02 | 01 |  01 02 03\r\n');
+  const H = R.slice(0, 7000);
+  autoUpdate(f, H, base, { linhasAuto: LINHAS_AUTO });
+  const m = f[0];
+  assert.equal(m.max, maxPorTamanho(m.nums!.length, LINHAS_AUTO));
+  assert.equal(m.semEfeito, m.max >= Math.min(m.nums!.length, 5));
+  const pequeno = parseClg('MEDIA ZERO | 00 | 02 | 01 |  01\r\n')[0];
+  pequeno.nums = [7]; pequeno.din = undefined; pequeno.max = 1; pequeno.semEfeito = true;
+  assert.equal(compile([pequeno], H).grp.length, 0);
 });
 
 import { matrizCobertura, matrizRapida, confereCobertura, fechar } from '../src/engine/fechamento.ts';
@@ -114,4 +147,20 @@ test('bolão: fechamento e depois filtros', () => {
   const quadra = montarBolao({ fixas: [], variaveis: vars, tipo: 'quadra' }, C);
   assert.equal(quina.fechamento, Cnk(18, 5));
   assert.ok(quadra.fechamento < quina.fechamento && quadra.total <= quadra.fechamento);
+});
+
+test('ACERTO 5: nenhum jogo igual a uma quina já sorteada passa no corte', () => {
+  const f = parseClg(clgDados);
+  const a5 = f.find((x) => x.name === 'ACERTO 5');
+  assert.ok(a5 && a5.kind === 'ac' && a5.k === 5);
+  autoUpdate(f, R, base);
+  assert.deepEqual([a5.min, a5.max], [0, 0]);
+  const C = compile(f.filter((x) => x.name === 'ACERTO 5'), R);
+  const repete = [...R[R.length - 1]].sort((a, b) => a - b), m = toMask(repete);
+  assert.equal(falhas(C, repete, m.lo, m.mi, m.hi, 0), 1);
+  // um jogo que nunca saiu passa
+  let novo: number[] = [];
+  for (let a = 1; !novo.length; a++) { const j = [a, a + 11, a + 23, a + 37, a + 42]; if (!R.some((s) => j.every((d) => s.includes(d)))) novo = j; }
+  const k = toMask(novo);
+  assert.equal(falhas(C, novo, k.lo, k.mi, k.hi, 0), 0);
 });

@@ -22,8 +22,9 @@ Copy-Item "$R\codigo\app\dist\*" "$R\app" -Recurse
 Copy-Item "$R\codigo\server\src\*" "$R\servidor\src" -Recurse -Force
 Copy-Item "$R\codigo\server\package.json" "$R\servidor" -Force
 Copy-Item "$R\codigo\implantacao\windows\*.ps1" $R -Exclude 'instalar.ps1' -Force
-# filtros e regras novas vêm com o código; histórico, prêmios, convites e codinomes ficam
-Copy-Item "$R\codigo\server\data\filtros.clg", "$R\codigo\server\data\acertos-base.json", "$R\codigo\server\data\plano-gratis.json" "$R\dados" -Force
+Copy-Item "$R\codigo\implantacao\windows\quina-vision.ico" $R -Force   # ícone dos atalhos
+# filtros, regras e nomes das pedras (dicionário dos 3 apps, 13/12/2026) vêm com o código; histórico, prêmios e convites ficam
+Copy-Item "$R\codigo\server\data\filtros.clg", "$R\codigo\server\data\acertos-base.json", "$R\codigo\server\data\plano-gratis.json", "$R\codigo\server\data\codinomes.json" "$R\dados" -Force
 
 # reinicia só o node da Quina; o cloudflared segue com o mesmo link (não mexe na Lotofácil nem na Mega).
 # O servidor roda no modo "sem login" (tarefa S4U) e, deste lado, nem sempre dá para pará-lo:

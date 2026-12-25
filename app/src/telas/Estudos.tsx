@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { api, type Consulta, type Painel } from '../api';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { api, historicoCompleto, type Consulta, type Painel, type Resultado } from '../api';
+import { Cascata, CombinacoesRecorde, QuadroCiclos, useExtras } from './PainelCiclos';
 import { Mini, p2, N, K } from '../comum';
 import { lerJogoAtual, salvarJogoAtual, type EstadoDz } from '../jogoAtual';
 
@@ -22,54 +23,63 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
   const setJanela = (j: number | 'todos') => { if (!premium && j !== GRATIS) { setAvisoPremium(true); return; } setAvisoPremium(false); setJanelaBase(j); };
   useEffect(() => { if (premium) setJanelaBase((j) => (j === GRATIS ? 50 : j)); }, [premium]);
   const [erro, setErro] = useState('');
-  // as dezenas tocadas aqui são as mesmas do "Faça seu jogo": entram lá como variáveis, e o limite é o tamanho do jogo escolhido lá
+  // as dezenas tocadas aqui são as mesmas do "Faça seu jogo": entram lá como variáveis. Aqui a escolha é livre (sem limite);
+  // se passar do tamanho de jogo travado lá, o "Dezenas no jogo" acompanha. Fixar continua só no Faça seu jogo.
   const [jogo] = useState(lerJogoAtual);
   const [cartao, setCartao] = useState<EstadoDz[]>(() => (jogo?.cartao?.length === N ? jogo.cartao : Array(N).fill(0)));
   const sel = cartao.flatMap((e, i) => (e ? [i + 1] : []));
-  const limite = jogo?.meta?.total ?? Math.max(K, sel.length);
-  const [avisoLimite, setAvisoLimite] = useState('');
-  const mudarCartao = (c: EstadoDz[]) => { setCartao(c); salvarJogoAtual({ cartao: c }); };
+  const mudarCartao = (c: EstadoDz[]) => {
+    setCartao(c);
+    const marcadas = c.filter(Boolean).length, meta = lerJogoAtual()?.meta;
+    salvarJogoAtual(meta && marcadas > meta.total ? { cartao: c, meta: { ...meta, total: Math.min(N, marcadas) } } : { cartao: c });
+  };
   const setSel = (ds: number[]) => mudarCartao(cartao.map((e, i) => (ds.includes(i + 1) ? (e || 2) : 0)));
   const selChave = sel.join();
   const [comp, setComp] = useState<Consulta | null>(null);
-  useEffect(() => { api.estudos(janela).then(setP).catch((e) => setErro(e.message)); }, [janela]);
+  const [erroComp, setErroComp] = useState('');
+  // No celular o quadro "Saíram juntas?" fica acima do volante e muda de altura a cada toque (e de novo quando a consulta chega).
+  // O iPhone (Safari) não segura a rolagem sozinho, então a tela pulava. Aqui a dezena tocada fica parada no mesmo lugar da tela.
+  const ancora = useRef<{ el: HTMLElement; topo: number } | null>(null);
+  const comparar = useRef<HTMLDivElement>(null);
+  const segurar = () => { const a = ancora.current; if (!a || !a.el.isConnected) return; const d = a.el.getBoundingClientRect().top - a.topo; if (Math.abs(d) >= 1) window.scrollBy(0, d); };
+  useLayoutEffect(segurar);
+  useEffect(() => {
+    const el = comparar.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(segurar); ro.observe(el);
+    const soltar = () => { ancora.current = null; };
+    addEventListener('touchmove', soltar, { passive: true }); addEventListener('wheel', soltar, { passive: true });
+    return () => { ro.disconnect(); removeEventListener('touchmove', soltar); removeEventListener('wheel', soltar); };
+  }, [!!p]);
+  useEffect(() => { api.estudos(janela).then((x) => { setP(x); setErro(''); }).catch((e) => setErro(e.message)); }, [janela]);
   useEffect(() => {
     if (!sel.length || sel.length > K) { setComp(null); return; }
     let vivo = true;
-    api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => setErro(e.message));
+    setErroComp('');
+    api.consulta(sel).then((c) => { if (vivo) setComp(c); }).catch((e) => { if (vivo) setErroComp((e as Error).message); });
     return () => { vivo = false; };
   }, [selChave]);
-  const alternar = (d: number) => {
-    if (sel.includes(d)) { setAvisoLimite(''); setSel(sel.filter((x) => x !== d)); return; }
-    if (sel.length >= limite) {
-      setAvisoLimite(jogo?.meta ? `Você escolheu jogar com ${limite} dezenas no Faça seu jogo. Desmarque uma para marcar outra, ou aumente "Dezenas no jogo" lá.` : `Já são ${limite} dezenas. Para escolher mais, aumente "Dezenas no jogo" no Faça seu jogo.`);
-      return;
-    }
-    setAvisoLimite(''); setSel([...sel, d]);
-  };
+  // histórico completo (fica guardado no aparelho) para os ciclos, o equalizador e as combinações em recorde
+  const [todos, setTodos] = useState<Resultado[] | null>(null);
+  const [semHist, setSemHist] = useState(false);
+  const concurso = p?.concurso ?? 0;
+  useEffect(() => { if (concurso) historicoCompleto(concurso).then((h) => { setTodos(h); setSemHist(h.length !== concurso); }).catch(() => { setTodos(null); setSemHist(true); }); }, [concurso]);
+  const extras = useExtras(todos, concurso);
+  const alternar = (d: number, el?: HTMLElement) => { if (el) ancora.current = { el, topo: el.getBoundingClientRect().top }; setSel(sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d]); };
   if (erro) return <p className="erro">{erro}</p>;
   if (!p) return <p className="sub">Carregando…</p>;
   return (
     <>
       <h1>Estatística e dados</h1>
       <p className="sub">Até o concurso {p.concurso}.{premium ? '' : ' Os últimos 10 concursos são grátis; as outras opções são do Premium.'}</p>
-      <div className="grid" style={{ marginBottom: 14 }}>
-        <div className="card" style={{ margin: 0 }}><small className="aviso">Ciclo das dezenas nº {p.ciclo.numero}</small><div>{p.ciclo.fechouAgora ? <b>Fechou neste concurso</b> : <>{p.ciclo.faltam.length === 1 ? 'Falta' : 'Faltam'} <Mini nums={p.ciclo.faltam} on={p.ciclo.faltam} /></>}</div><small className="aviso">{p.ciclo.concursos} {p.ciclo.concursos === 1 ? 'concurso' : 'concursos'} no ciclo</small></div>
-        <div className="card" style={{ margin: 0 }}><small className="aviso">Ciclo das ausentes nº {p.cicloAusentes.numero}</small><div>{p.cicloAusentes.fechouAgora ? <b>Fechou neste concurso</b> : <>{p.cicloAusentes.faltam.length === 1 ? 'Falta' : 'Faltam'} <Mini nums={p.cicloAusentes.faltam} on={p.cicloAusentes.faltam} /></>}</div><small className="aviso">{p.cicloAusentes.concursos} {p.cicloAusentes.concursos === 1 ? 'concurso' : 'concursos'} no ciclo</small></div>
-        <div className="card" style={{ margin: 0 }}><small className="aviso">Repetidas do anterior</small><div className="big">{p.repetidas ?? '—'}</div></div>
-        <div className="card inverso" style={{ margin: 0 }}>
-          <small className="aviso">Ciclo inverso</small>
-          <div>{p.cicloInverso.faltam.length === 1 ? 'Falta' : 'Faltam'} <Mini nums={p.cicloInverso.faltam} on={p.cicloInverso.faltam} /></div>
-          <small className="aviso">Se {p.cicloInverso.faltam.length === 1 ? 'esta dezena sair' : 'estas dezenas saírem'}, fecha um ciclo iniciado no concurso {p.cicloInverso.inicio}, hoje com {p.cicloInverso.concursos} {p.cicloInverso.concursos === 1 ? 'concurso' : 'concursos'}.</small>
-        </div>
-      </div>
+      <QuadroCiclos p={p} sel={sel} x={extras} />
+      <Cascata x={extras} falhou={semHist} sel={sel} tocar={alternar} />
       <div className="row" style={{ marginBottom: 10 }}>
         <span className="aviso">Quantas vezes cada dezena saiu nos últimos</span>
         <div className="seg">{JANELAS.map((j) => <button key={j} className={!premium && j !== GRATIS ? 'bloq' : undefined} aria-pressed={janela === j} onClick={() => setJanela(j)} title={!premium && j !== GRATIS ? 'Só no Premium' : undefined}>{!premium && j !== GRATIS ? '🔒 ' : ''}{j === 'todos' ? 'Todos' : j}</button>)}</div>
         <span className="aviso">concursos</span>
       </div>
       {avisoPremium && <p className="aviso premium-aviso">🔒 Ver os últimos 20, 30, 50, 100, 200 ou todos os concursos é do Premium. <button className="btn peq" onClick={irConta}>Ver o Premium</button></p>}
-      <div className="comparar card">
+      <div className="comparar card" ref={comparar}>
         {!sel.length ? (
           <p className="aviso" style={{ margin: 0 }}><b>Saíram juntas?</b> Toque em duas ou mais dezenas do quadro (por exemplo 10 e 53) e veja quantas vezes elas saíram no mesmo sorteio nos últimos 10, 20, 50 concursos e em toda a história. As dezenas que você tocar também ficam marcadas no Faça seu jogo.
             Cores: {LEGENDA}.</p>
@@ -77,14 +87,14 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
           <>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="row" style={{ gap: 6 }}><b>{NOMES[sel.length] ?? `${sel.length} dezenas`}</b><Mini nums={sel} on={sel} /></span>
-              <button className="btn alt peq" onClick={() => { setAvisoLimite(''); setSel([]); }}>Limpar</button>
+              <button className="btn alt peq" onClick={() => { ancora.current = null; setSel([]); }}>Limpar</button>
             </div>
             <div className="row leva-jogo">
-              <small className="aviso">{sel.length} de {limite} dezenas do seu jogo. Elas já ficam marcadas no Faça seu jogo.</small>
+              <small className="aviso">{sel.length} {sel.length === 1 ? 'dezena escolhida' : 'dezenas escolhidas'}. Elas já ficam marcadas no Faça seu jogo, onde você escolhe quais fixar.</small>
               <button className="btn peq" onClick={irJogos}>Montar o jogo com estas dezenas</button>
             </div>
-            {avisoLimite && <p className="aviso premium-aviso" role="status">{avisoLimite}</p>}
             {sel.length > K && <small className="aviso">Com mais de {K} dezenas não dá para saírem todas juntas (a Quina sorteia {K}). Para ver quantas vezes saíram juntas, marque até {K}.</small>}
+            {erroComp && sel.length <= K && <small className="erro">{erroComp}</small>}
             {comp && comp.dezenas.join() === sel.join() && (
               <>
                 <div className="comparar-janelas">
@@ -99,7 +109,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
                     );
                   })}
                 </div>
-                <small className="aviso">{comp.atraso === 0 ? `Saíram juntas no último concurso (${comp.ultimoConcurso}).` : `Estão há ${comp.atraso} ${comp.atraso === 1 ? 'concurso' : 'concursos'} sem sair juntas · maior atraso da história: ${comp.maiorAtraso}.`}</small>
+                <small className="aviso">{comp.vezes === 0 ? `${sel.length === 1 ? 'Nunca saiu' : 'Nunca saíram juntas'} em ${comp.concursos.toLocaleString('pt-BR')} concursos (toda a história).` : comp.atraso === 0 ? `Saíram juntas no último concurso (${comp.ultimoConcurso}).` : `Estão há ${comp.atraso} ${comp.atraso === 1 ? 'concurso' : 'concursos'} sem sair juntas · maior atraso da história: ${comp.maiorAtraso}.`}</small>
               </>
             )}
           </>
@@ -110,7 +120,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
         <div className="volante-cab"><b>Quina</b><small>presença nos últimos {p.janela === p.concurso ? 'todos os' : p.janela} jogos</small></div>
         <div className="volante-grid">
         {[...p.dezenas].sort((a, b) => a.dezena - b.dezena).map((d) => (
-          <button key={d.dezena} className={`dz ${faixa((100 * d.recentes) / p.janela)} ${sel.includes(d.dezena) ? 'sel' : ''}`} aria-pressed={sel.includes(d.dezena)} onClick={() => alternar(d.dezena)}>
+          <button key={d.dezena} className={`dz ${faixa((100 * d.recentes) / p.janela)} ${sel.includes(d.dezena) ? 'sel' : ''}`} aria-pressed={sel.includes(d.dezena)} onClick={(e) => alternar(d.dezena, e.currentTarget)}>
             <strong>{p2(d.dezena)}</strong>
             {d.faltaNoCiclo && !p.ciclo.fechouAgora && <span className="tag c">C</span>}
             {d.faltaNoCicloAusentes && !p.cicloAusentes.fechouAgora && <span className="tag a">A</span>}
@@ -130,6 +140,7 @@ export function Estudos({ premium, irConta, irJogos }: { premium: boolean; irCon
           <span className="so-celular"><b>atr</b> = atraso (concursos sem sair)</span>
           <span className="contador-sel" aria-live="polite"><i className="amostra-sel" aria-hidden="true" /> {sel.length} {sel.length === 1 ? 'selecionada' : 'selecionadas'}</span>
         </div>
+        <CombinacoesRecorde x={extras} falhou={semHist} sel={sel} comp={comp && comp.dezenas.join() === sel.join() ? comp : null} />
       </div>
         {p.juntas && (
           <aside className="juntas" aria-label="Dezenas amigas">

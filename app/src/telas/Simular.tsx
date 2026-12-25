@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { api } from '../api';
 import { reais, simular, type Simulacao } from '../aposta';
 import { faixaPremio } from '../comum';
+import { Conferir } from './Conferir';
 
 const JANELAS = [10, 25, 50, 100, 300, 1000];
 
-export function Simular({ jogos }: { jogos: number[][] }) {
+export function Simular({ jogos, quando }: { jogos: number[][]; quando?: string }) {
+  const [conferindo, setConferindo] = useState(false);
   const [janela, setJanela] = useState(50);
   const [r, setR] = useState<Simulacao | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -25,7 +27,9 @@ export function Simular({ jogos }: { jogos: number[][] }) {
         <div className="seg" role="group" aria-label="Quantos concursos">{JANELAS.map((j) => <button key={j} aria-pressed={janela === j} onClick={() => { setJanela(j); setR(null); }}>{j}</button>)}</div>
         <span>concursos</span>
         <button className="btn" onClick={rodar} disabled={carregando}>{carregando ? 'Simulando…' : 'Simular'}</button>
+        <button className="btn conferir-btn" aria-pressed={conferindo} onClick={() => setConferindo((c) => !c)}>Conferir</button>
       </div>
+      {conferindo && <Conferir jogos={jogos} quando={quando} />}
       {erro && <p className="erro">{erro}</p>}
       {r && <>
         <p className="aviso">Os {r.jogos.toLocaleString('pt-BR')} jogos conferidos em cada um dos concursos {de} a {ate}:</p>
